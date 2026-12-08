@@ -13,6 +13,7 @@ import SwiftUI
 
 struct UserfacingErrorView: View {
     let error: UserfacingError?
+    var onPreferencesSelection: () -> Void = {}
 
     @State private var openPreferencesFile: Bool = false
 
@@ -52,7 +53,7 @@ struct UserfacingErrorView: View {
             .padding(8)
             .card(.bar)
             .padding()
-            .preferencesFileImporter($openPreferencesFile)
+            .preferencesFileImporter($openPreferencesFile, onSelection: onPreferencesSelection)
         }
     }
 }

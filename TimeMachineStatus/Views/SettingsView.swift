@@ -33,6 +33,7 @@ enum StorageKeys {
 
     static let notificationsEnabled = Key(id: "notificationsEnabled", default: false)
     static let notificationsOverdueDays = Key(id: "notificationsOverdueDays", default: 1)
+    static let setupSkippedSteps = Key(id: "setupSkippedSteps", default: "")
     static let notificationLedger = Key(id: "notificationLedger", default: Data())
 
     static let logLevel = Key(id: "logLevel", default: Logger.Level.info)
@@ -79,6 +80,9 @@ struct SettingsView: View {
     @AppStorage(StorageKeys.notificationsOverdueDays.id)
     private var notificationsOverdueDays = StorageKeys.notificationsOverdueDays.default
 
+    @AppStorage(StorageKeys.setupSkippedSteps.id)
+    private var setupSkippedSteps = StorageKeys.setupSkippedSteps.default
+
     enum Tabs: Hashable, CaseIterable {
         case general
         case appearance
@@ -98,7 +102,7 @@ struct SettingsView: View {
     }
 
     @State private var selection: Tabs
-    @StateObject private var launchItemProvider = LaunchItemProvider()
+    @ObservedObject private var launchItemProvider: LaunchItemProvider
     @ObservedObject private var updaterViewModel: UpdaterViewModel
     @State private var utility: any TMUtility
     private let updater: SPUUpdater
@@ -108,12 +112,14 @@ struct SettingsView: View {
         updater: SPUUpdater,
         utility: any TMUtility,
         notifier: any NotificationProvider,
+        launchItemProvider: LaunchItemProvider,
         selection: Tabs = .general
     ) {
         self.updater = updater
         self.updaterViewModel = UpdaterViewModel(updater: updater)
         self.utility = utility
         self.notifier = notifier
+        self.launchItemProvider = launchItemProvider
         self.selection = selection
     }
 
@@ -133,7 +139,7 @@ struct SettingsView: View {
 
     private var generalTab: some View {
         Form {
-            if !utility.canReadPreferences {
+            if utility.didReadPreferences, !utility.canReadPreferences {
                 Section("settings_section_permissions") {
                     VStack(alignment: .leading) {
                         Text("settings_item_preferences_file_permission")
@@ -150,8 +156,11 @@ struct SettingsView: View {
             }
             Section {
                 VStack(alignment: .leading) {
-                    Toggle("settings_item_launchatlogin", isOn: $launchItemProvider.launchAtLogin)
-                        .disabled(launchItemProvider.requiresApproval)
+                    Toggle("settings_item_launchatlogin", isOn: Binding(
+                        get: { launchItemProvider.launchAtLogin },
+                        set: { launchItemProvider.setLaunchAtLogin($0) }
+                    ))
+                    .disabled(launchItemProvider.requiresApproval)
                     if launchItemProvider.requiresApproval {
                         Text("settings_item_launchatlogin_approval_notice")
                             .font(.caption)
@@ -181,18 +190,24 @@ struct SettingsView: View {
             Label("settings_tab_item_general", systemSymbol: .gear)
         }
         .tag(Tabs.general)
-        .preferencesFileImporter($showPicker)
+        .preferencesFileImporter($showPicker) { utility.start(force: true) }
     }
 
     private var notificationsSection: some View {
         Section("settings_section_notifications") {
             VStack(alignment: .leading) {
-                Toggle("settings_item_notifications_enabled", isOn: $notificationsEnabled)
-                    .onChange(of: notificationsEnabled) { _, enabled in
+                Toggle("settings_item_notifications_enabled", isOn: Binding(
+                    get: { notificationsEnabled },
+                    set: { enabled in
+                        notificationsEnabled = enabled
                         if enabled {
                             Task { await notifier.requestAuthorization() }
+                        } else {
+                            let skipped = SetupStep.decodeSkipped(setupSkippedSteps).union([.notifications])
+                            setupSkippedSteps = SetupStep.encodeSkipped(skipped)
                         }
                     }
+                ))
                 if notificationsEnabled, notifier.availability != .available {
                     Text("settings_item_notifications_unavailable")
                         .font(.caption)
@@ -218,6 +233,7 @@ struct SettingsView: View {
         }
         .task { await notifier.refreshAuthorization() }
         .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in
+            launchItemProvider.refresh()
             Task { await notifier.refreshAuthorization() }
         }
     }
@@ -342,6 +358,7 @@ struct SettingsView: View {
         updater: SPUStandardUpdaterController(updaterDelegate: nil, userDriverDelegate: nil).updater,
         utility: TMUtilityMock(),
         notifier: NotificationProviderMock(),
+        launchItemProvider: LaunchItemProvider(),
         selection: .general
     )
 }
@@ -351,6 +368,7 @@ struct SettingsView: View {
         updater: SPUStandardUpdaterController(updaterDelegate: nil, userDriverDelegate: nil).updater,
         utility: TMUtilityMock(error: .preferencesFilePermissionNotGranted, canReadPreferences: false),
         notifier: NotificationProviderMock(),
+        launchItemProvider: LaunchItemProvider(),
         selection: .general
     )
 }
@@ -374,7 +392,8 @@ private func notificationsPreview(availability: BackupNotificationAvailability) 
     return SettingsView(
         updater: SPUStandardUpdaterController(updaterDelegate: nil, userDriverDelegate: nil).updater,
         utility: TMUtilityMock(),
-        notifier: NotificationProviderMock(availability: availability)
+        notifier: NotificationProviderMock(availability: availability),
+        launchItemProvider: LaunchItemProvider()
     )
     .defaultAppStorage(defaults ?? .standard)
 }
@@ -384,6 +403,7 @@ private func notificationsPreview(availability: BackupNotificationAvailability) 
         updater: SPUStandardUpdaterController(updaterDelegate: nil, userDriverDelegate: nil).updater,
         utility: TMUtilityMock(),
         notifier: NotificationProviderMock(),
+        launchItemProvider: LaunchItemProvider(),
         selection: .appearance
     )
 }
@@ -393,6 +413,7 @@ private func notificationsPreview(availability: BackupNotificationAvailability) 
         updater: SPUStandardUpdaterController(updaterDelegate: nil, userDriverDelegate: nil).updater,
         utility: TMUtilityMock(),
         notifier: NotificationProviderMock(),
+        launchItemProvider: LaunchItemProvider(),
         selection: .about
     )
 }

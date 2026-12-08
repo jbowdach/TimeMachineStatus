@@ -11,7 +11,35 @@
 
 import Foundation
 
+func shouldReadPreferences(lastRead: Date?, now: Date, force: Bool, wasRunning: Bool, isRunning: Bool) -> Bool {
+    force || (wasRunning && !isRunning) || (lastRead.map { now.timeIntervalSince($0) >= 60 } ?? true)
+}
+
 struct Preferences: Decodable {
+    @MainActor
+    static func read(
+        export: () async throws -> Data,
+        directRead: () throws -> Data,
+        logFailure: (String, Error) -> Void
+    ) async throws -> Self {
+        let decoder = PropertyListDecoder()
+        do {
+            let data = try await export()
+            return try decoder.decode(Self.self, from: data)
+        } catch {
+            logFailure("defaults export", error)
+        }
+
+        do {
+            return try decoder.decode(Self.self, from: directRead())
+        } catch {
+            logFailure("direct file read", error)
+            throw error
+        }
+    }
+
+    var hasAutomaticBackupsOff: Bool { autoBackup == false }
+
     enum CodingKeys: String, CodingKey {
         case autoBackup = "AutoBackup"
         case autoBackupInterval = "AutoBackupInterval"
