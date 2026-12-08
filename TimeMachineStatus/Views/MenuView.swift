@@ -16,16 +16,23 @@ struct MenuView: View {
     @State private var utility: any TMUtility
     @ObservedObject private var updaterViewModel: UpdaterViewModel
     private let updater: SPUUpdater
+    private let openSetup: () -> Void
 
-    init(utility: any TMUtility, updater: SPUUpdater) {
+    init(utility: any TMUtility, updater: SPUUpdater, openSetup: @escaping () -> Void = {}) {
         self.utility = utility
+        self.openSetup = openSetup
         self.updater = updater
         self.updaterViewModel = UpdaterViewModel(updater: updater)
     }
 
     var body: some View {
         VStack(spacing: 8) {
-            UserfacingErrorView(error: utility.error)
+            UserfacingErrorView(error: utility.error) {
+                utility.start(force: true)
+            }
+            if let preferences = utility.preferences, preferences.hasAutomaticBackupsOff {
+                UserfacingErrorView(error: .autoBackupOff(hasDisk: preferences.destinations?.isEmpty == false))
+            }
             VStack(spacing: 16) {
                 destinationsSection
                 generalInfoSection
@@ -210,6 +217,7 @@ struct MenuView: View {
                 Text("settings_button_settings")
             }
             .keyboardShortcut(",", modifiers: .command)
+            Button("setup_menu", action: openSetup)
             Button("settings_button_checkforupdates") {
                 updater.checkForUpdates()
             }

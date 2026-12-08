@@ -19,7 +19,8 @@ protocol TMUtility {
     var preferences: Preferences? { get set }
     var lastUpdated: Date? { get set }
     var canReadPreferences: Bool { get }
-    var error: UserfacingError? { get set }
+    var didReadPreferences: Bool { get }
+    var error: UserfacingError? { get }
     var hasFailedBackup: Bool { get }
 
     var isIdle: Bool { get }
@@ -44,6 +45,7 @@ class TMUtilityMock: TMUtility {
     var lastUpdated: Date?
     var error: UserfacingError?
     var canReadPreferences: Bool { _canReadPreferences }
+    var didReadPreferences: Bool { true }
     var hasFailedBackup: Bool { false }
 
     private var _canReadPreferences: Bool
@@ -79,7 +81,15 @@ class TMUtilityImpl: TMUtility {
     var status: BackupState._State = BackupState.None()
     var preferences: Preferences?
     var lastUpdated: Date?
-    var error: UserfacingError?
+    var error: UserfacingError? { preferencesError ?? statusError }
+    private var preferencesError: UserfacingError?
+    private var statusError: UserfacingError?
+    private(set) var canReadPreferences = false
+    private(set) var didReadPreferences = false
+
+    private var lastRead: Date?
+    private var isReadingPreferences = false
+    private var needsPreferencesRead = false
 
     let log = Logger(label: "\(Bundle.identifier).TMUtility")
 
@@ -89,15 +99,6 @@ class TMUtilityImpl: TMUtility {
 
     @ObservationIgnored var notifier: (any NotificationProvider)?
 
-    var canReadPreferences: Bool {
-        do {
-            _ = try Data(contentsOf: Constants.URLs.timeMachinePreferencesPlist)
-            return true
-        } catch {
-            return false
-        }
-    }
-
     var hasFailedBackup: Bool {
         guard let preferences else { return false }
         guard preferences.lastDestinationID != nil else { return false }
@@ -105,7 +106,6 @@ class TMUtilityImpl: TMUtility {
     }
 
     init() {
-        readPreferences()
         start(force: true)
     }
 
@@ -117,48 +117,87 @@ class TMUtilityImpl: TMUtility {
     }
 
     func start(force: Bool = false) {
-        timer?.invalidate()
-        let timeInterval: TimeInterval = isIdle && !force ? 15 : force ? 0 : 2
-        timer = Timer.scheduledTimer(withTimeInterval: timeInterval, repeats: false) { [weak self] _ in
-            guard let self else { return }
-            Task { @MainActor in
-                async let update: Void = self.updateStatus()
-                async let read: Void = self.readPreferences()
+        if force { needsPreferencesRead = true }
+        schedulePoll(after: force ? 0 : isIdle ? 15 : 2)
+    }
 
-                _ = await [update, read]
-                self.notifier?.check(utility: self)
+    private func schedulePoll(after interval: TimeInterval) {
+        timer?.invalidate()
+        timer = Timer.scheduledTimer(withTimeInterval: interval, repeats: false) { [weak self] _ in
+            Task { @MainActor in
+                self?.poll()
             }
+        }
+    }
+
+    private func poll() {
+        let wasRunning = status.running
+        updateStatus()
+        start()
+
+        needsPreferencesRead = shouldReadPreferences(
+            lastRead: lastRead,
+            now: .now,
+            force: needsPreferencesRead,
+            wasRunning: wasRunning,
+            isRunning: status.running
+        )
+        if needsPreferencesRead, !isReadingPreferences {
+            needsPreferencesRead = false
+            lastRead = .now
+            isReadingPreferences = true
+            Task {
+                await readPreferences()
+                isReadingPreferences = false
+                notifier?.check(utility: self)
+            }
+        } else if didReadPreferences {
+            notifier?.check(utility: self)
         }
     }
 
     private func updateStatus() {
         do {
             status = try BackupState.getState()
+            statusError = nil
             log.trace("Got state: \(status.statusString)")
-            start(force: status is BackupState.None)
         } catch {
             log.error("Error updating status: \(error)")
-            self.error = UserfacingError.debugError(error: error)
-            start(force: true)
+            statusError = .debugError(error: error)
         }
     }
 
-    private func readPreferences() {
+    private func readPreferences() async {
+        defer { didReadPreferences = true }
         do {
-            let decoder = PropertyListDecoder()
-            let data = try Data(contentsOf: Constants.URLs.timeMachinePreferencesPlist)
-            self.preferences = try decoder.decode(Preferences.self, from: data)
-            log.trace("Got preferences: \(preferences.debugDescription)")
-            lastUpdated = .now
-            self.error = nil
-        } catch {
-            log.error("Error reading preferences: \(error)")
-            if (error as NSError).code == 257 {
-                self.error = UserfacingError.preferencesFilePermissionNotGranted
-            } else {
-                self.error = UserfacingError.debugError(error: error)
+            preferences = try await Preferences.read {
+                try await Task.detached {
+                    try Self.exportPreferences()
+                }.value
+            } directRead: {
+                try Data(contentsOf: Constants.URLs.timeMachinePreferencesPlist)
+            } logFailure: { source, error in
+                // ShellOut errors can contain the plist, including private paths and volume names.
+                log.error("Error reading preferences via \(source) (code \((error as NSError).code))")
             }
+            lastUpdated = .now
+            canReadPreferences = true
+            preferencesError = nil
+        } catch {
+            canReadPreferences = false
+            preferencesError = .preferencesReadFailure(error)
         }
+    }
+
+    nonisolated private static func exportPreferences() throws -> Data {
+        let process = Process()
+        let timeout = DispatchWorkItem {
+            if process.isRunning { process.terminate() }
+        }
+        DispatchQueue.global().asyncAfter(deadline: .now() + 5, execute: timeout)
+        defer { timeout.cancel() }
+        // Replace the shell so the timeout signals defaults itself.
+        return try Data(shellOut(to: "exec " + Constants.Commands.exportPreferences, process: process).utf8)
     }
 
     func startBackup(id: UUID? = nil) {

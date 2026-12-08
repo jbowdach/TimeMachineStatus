@@ -18,13 +18,22 @@ var isPreview: Bool {
     return ProcessInfo.processInfo.environment["XCODE_RUNNING_FOR_PREVIEWS"] == "1"
 }
 
-class AppDelegate: NSObject, NSApplicationDelegate {
+class AppDelegate: NSObject, NSApplicationDelegate, ObservableObject {
+    @Published private(set) var setupRequest = 0
+
+    private func requestSetup() {
+        popover.performClose(nil)
+        setupRequest += 1
+    }
+
 
     var statusItem: NSStatusItem?
     var hostingView: NSHostingView<StatusBarItem>?
 
     private lazy var popover: NSPopover = {
-        let menuView = MenuView(utility: utility, updater: updaterController.updater)
+        let menuView = MenuView(utility: utility, updater: updaterController.updater) { [weak self] in
+            self?.requestSetup()
+        }
         let popover = NSPopover()
         popover.delegate = self
         popover.contentViewController = NSHostingController(rootView: menuView)
@@ -35,7 +44,9 @@ class AppDelegate: NSObject, NSApplicationDelegate {
     }()
 
     private lazy var detachedWindowController: DetachedWindowController = {
-        let menuView = MenuView(utility: utility, updater: updaterController.updater)
+        let menuView = MenuView(utility: utility, updater: updaterController.updater) { [weak self] in
+            self?.requestSetup()
+        }
         let windowController = DetachedWindowController(
             window: .init(contentViewController: NSHostingController(
                 rootView: menuView
@@ -68,7 +79,6 @@ class AppDelegate: NSObject, NSApplicationDelegate {
             UNUserNotificationCenter.current().delegate = notifier
             utility.notifier = notifier
             setupStatusItem()
-            Task { await notifier.requestAuthorization() }
         }
 
         // subscribe to size changes of the menu bar item
@@ -115,10 +125,10 @@ class AppDelegate: NSObject, NSApplicationDelegate {
         if popover.isShown {
             popover.performClose(sender)
         } else {
+            utility.start(force: true)
             if let detachedWindow = detachedWindowController.window, detachedWindow.isVisible {
                 detachedWindow.orderFrontRegardless()
             } else {
-                utility.start(force: true) // update model data
                 popover.show(relativeTo: sender.bounds, of: sender, preferredEdge: .maxY)
                 // fixes popover not being fully visible on the right side of the screen
                 if let popoverFrame = popover.contentViewController?.view.window?.frame,

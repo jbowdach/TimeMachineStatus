@@ -20,6 +20,15 @@ struct TimeMachineStatusApp: App {
     @AppStorage(StorageKeys.logLevel.id)
     private var logLevel: Logging.Logger.Level = StorageKeys.logLevel.default
 
+    @Environment(\.openWindow) private var openWindow
+    @StateObject private var launchItemProvider = LaunchItemProvider()
+
+    @AppStorage(StorageKeys.notificationsEnabled.id)
+    private var notificationsEnabled = StorageKeys.notificationsEnabled.default
+
+    @AppStorage(StorageKeys.setupSkippedSteps.id)
+    private var setupSkippedSteps = StorageKeys.setupSkippedSteps.default
+
     @NSApplicationDelegateAdaptor(AppDelegate.self) var appDelegate
 
     init() {
@@ -42,13 +51,52 @@ struct TimeMachineStatusApp: App {
     }
 
     private var initializeScene: some Scene {
-        WindowGroup {
-            InitializeView(utility: appDelegate.utility)
+        WindowGroup("setup_title", id: "setup", for: Bool.self) { _ in
+            InitializeView(
+                utility: appDelegate.utility,
+                notifier: appDelegate.notifier,
+                launchItemProvider: launchItemProvider
+            )
         }
-        .defaultSize(width: 300, height: 200)
+        .defaultLaunchBehavior(.suppressed)
+        .restorationBehavior(.disabled)
+        .commandsRemoved()
+        .defaultSize(width: 420, height: 300)
         .windowResizability(.contentSize)
         .windowStyle(.hiddenTitleBar)
         .windowToolbarStyle(.unifiedCompact)
+        .onChange(of: appDelegate.setupRequest) {
+            showSetup()
+        }
+        .onChange(of: appDelegate.utility.didReadPreferences, initial: true) {
+            guard appDelegate.utility.didReadPreferences, !isPreview else { return }
+            Task {
+                launchItemProvider.refresh()
+                await appDelegate.notifier.refreshAuthorization()
+                if SetupStep.shouldShow(missing: missingSteps, skipped: SetupStep.decodeSkipped(setupSkippedSteps)) {
+                    showSetup()
+                }
+            }
+        }
+        .onChange(of: missingSteps, initial: true) {
+            let skipped = SetupStep.decodeSkipped(setupSkippedSteps)
+            let pruned = SetupStep.pruned(skipped: skipped, missing: missingSteps)
+            if pruned != skipped { setupSkippedSteps = SetupStep.encodeSkipped(pruned) }
+        }
+    }
+
+    private var missingSteps: Set<SetupStep> {
+        SetupStep.missing(
+            canRead: appDelegate.utility.canReadPreferences,
+            alertsOn: notificationsEnabled,
+            availability: appDelegate.notifier.availability,
+            loginEnabled: launchItemProvider.launchAtLogin
+        )
+    }
+
+    private func showSetup() {
+        openWindow(id: "setup", value: true)
+        NSApp.activate()
     }
 
     private var settingsScene: some Scene {
@@ -56,7 +104,8 @@ struct TimeMachineStatusApp: App {
             SettingsView(
                 updater: appDelegate.updaterController.updater,
                 utility: appDelegate.utility,
-                notifier: appDelegate.notifier
+                notifier: appDelegate.notifier,
+                launchItemProvider: launchItemProvider
             )
         }
     }

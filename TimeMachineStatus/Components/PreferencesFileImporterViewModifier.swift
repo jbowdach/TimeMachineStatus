@@ -13,10 +13,13 @@ import SwiftUI
 
 struct PreferencesFileImporterViewModifier: ViewModifier {
     @Binding var showPicker: Bool
+    let onSelection: () -> Void
 
     func body(content: Content) -> some View {
         content
-            .fileImporter(isPresented: $showPicker, allowedContentTypes: [.propertyList]) { _ in }
+            .fileImporter(isPresented: $showPicker, allowedContentTypes: [.propertyList]) { result in
+                if case .success = result { onSelection() }
+            }
             .fileDialogDefaultDirectory(Constants.URLs.timeMachinePreferencesPlist)
             .fileDialogMessage(Text("dialog_label_select_file_\(lastPathComponent)"))
             .fileDialogConfirmationLabel(Text("button_select"))
@@ -29,7 +32,7 @@ struct PreferencesFileImporterViewModifier: ViewModifier {
 }
 
 extension View {
-    func preferencesFileImporter(_ showPicker: Binding<Bool>) -> some View {
-        modifier(PreferencesFileImporterViewModifier(showPicker: showPicker))
+    func preferencesFileImporter(_ showPicker: Binding<Bool>, onSelection: @escaping () -> Void) -> some View {
+        modifier(PreferencesFileImporterViewModifier(showPicker: showPicker, onSelection: onSelection))
     }
 }

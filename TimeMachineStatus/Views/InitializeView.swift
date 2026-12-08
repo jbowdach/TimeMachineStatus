@@ -12,85 +12,176 @@
 import SwiftUI
 
 struct InitializeView: View {
-    @Environment(\.dismiss) private var dismiss
+    @Environment(\.dismissWindow) private var dismissWindow
 
-    @State var utility: any TMUtility
+    @AppStorage(StorageKeys.notificationsEnabled.id)
+    private var notificationsEnabled = StorageKeys.notificationsEnabled.default
 
+    @AppStorage(StorageKeys.setupSkippedSteps.id)
+    private var setupSkippedSteps = StorageKeys.setupSkippedSteps.default
+
+    let utility: any TMUtility
+    let notifier: any NotificationProvider
+    @ObservedObject var launchItemProvider: LaunchItemProvider
     @State private var showPicker = false
 
+    private var missingSteps: Set<SetupStep> {
+        SetupStep.missing(
+            canRead: utility.canReadPreferences,
+            alertsOn: notificationsEnabled,
+            availability: notifier.availability,
+            loginEnabled: launchItemProvider.launchAtLogin
+        )
+    }
+
+    private var showsAccess: Bool {
+        utility.didReadPreferences && missingSteps.contains(.access)
+    }
+
     var body: some View {
-        Group {
-            if case .preferencesFilePermissionNotGranted = utility.error {
-                VStack {
-                    VStack {
-                        Image(.icon)
-                            .resizable()
-                            .aspectRatio(contentMode: .fit)
-                            .frame(width: 64, height: 64)
-                        Text("settings_item_preferences_file_permission")
-                            .multilineTextAlignment(.center)
-                            .font(.headline)
-                    }
-                    .padding(.bottom)
-                    VStack {
-                        Button {
-                            showPicker = true
-                        } label: {
-                            Text("button_grant_access")
-                                .frame(maxWidth: .infinity)
-                                .padding(.vertical, 8)
-                        }
-                        .buttonStyle(.borderedProminent)
-                        .controlSize(.extraLarge)
-                        Button {
-                            dismiss()
-                        } label: {
-                            Text("button_close")
-                                .frame(maxWidth: .infinity)
-                        }
-                        .controlSize(.large)
-                    }
-                }
-            } else {
-                VStack {
-                    Image(.icon)
-                        .resizable()
-                        .aspectRatio(contentMode: .fit)
-                        .frame(width: 64, height: 64)
-                    HStack {
-                        ProgressView()
-                            .controlSize(.small)
-                        Text("label_initializing")
-                    }
-                }
+        VStack(spacing: 16) {
+            VStack(spacing: 6) {
+                Image(.icon)
+                    .resizable()
+                    .aspectRatio(contentMode: .fit)
+                    .frame(width: 64, height: 64)
+                Text("setup_title")
+                    .font(.title2.bold())
+                Text(showsAccess ? "setup_intro_with_access" : "setup_intro")
+                    .foregroundStyle(.secondary)
+                    .multilineTextAlignment(.center)
             }
+            VStack(spacing: 8) {
+                if showsAccess {
+                    row(
+                        "setup_access_title",
+                        hint: "setup_access_hint",
+                        done: false,
+                        button: "button_grant_access"
+                    ) { showPicker = true }
+                }
+                notificationsRow
+                loginRow
+            }
+            Text("setup_footer")
+                .font(.caption)
+                .foregroundStyle(.secondary)
+            Button(missingSteps.isEmpty ? "setup_done" : "setup_skip") {
+                setupSkippedSteps = SetupStep.encodeSkipped(missingSteps)
+                close()
+            }
+            .keyboardShortcut(.defaultAction)
         }
-        .padding()
-        .padding(.top, -26)
-        .frame(width: 300)
+        .padding(20)
+        .frame(width: 420)
         .backgroundVisualEffect(.hudWindow)
-        .task(id: utility.canReadPreferences) {
-            if utility.canReadPreferences {
-                try? await Task.sleep(for: .seconds(1))
-                dismiss()
-            } else {
-                utility.error = .preferencesFilePermissionNotGranted
+        .onAppear { if !isPreview { NSApp.activate() } }
+        .task { await refresh() }
+        .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in
+            Task { await refresh() }
+        }
+        .task(id: missingSteps) {
+            guard missingSteps.isEmpty, !isPreview else { return }
+            do {
+                try await Task.sleep(for: .seconds(1))
+                close()
+            } catch is CancellationError {
+                // A step became incomplete or the window closed.
+            } catch {
+                return
             }
         }
-        .preferencesFileImporter($showPicker)
+        .preferencesFileImporter($showPicker) { utility.start(force: true) }
         .hideWindowControls()
+    }
+
+    private var notificationsRow: some View {
+        let denied = notifier.availability == .needsSettings
+        return row(
+            "setup_alerts_title",
+            hint: denied ? "setup_alerts_denied" : "setup_alerts_hint",
+            done: !missingSteps.contains(.notifications),
+            button: denied ? "settings_button_notification_settings" : "button_turn_on"
+        ) {
+            notificationsEnabled = true
+            if denied {
+                NSWorkspace.shared.open(Constants.URLs.notificationSettings)
+            } else {
+                Task { await notifier.requestAuthorization() }
+            }
+        }
+    }
+
+    private var loginRow: some View {
+        let requiresApproval = launchItemProvider.requiresApproval
+        return row(
+            "setup_login_title",
+            hint: requiresApproval ? "setup_login_approval" : "setup_login_hint",
+            done: !missingSteps.contains(.login),
+            button: requiresApproval ? "setup_open_login_items" : "button_turn_on"
+        ) {
+            if requiresApproval {
+                launchItemProvider.openLoginItemsSettings()
+            } else {
+                launchItemProvider.setLaunchAtLogin(true)
+            }
+        }
+    }
+
+    private func row(
+        _ title: LocalizedStringKey,
+        hint: LocalizedStringKey,
+        done: Bool,
+        button: LocalizedStringKey,
+        action: @escaping () -> Void
+    ) -> some View {
+        HStack {
+            done.image
+            VStack(alignment: .leading, spacing: 3) {
+                Text(title).font(.headline)
+                Text(hint)
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            Spacer()
+            Button(button, action: action)
+                .disabled(done)
+        }
+        .padding(10)
+        .card(.background.secondary)
+    }
+
+    private func refresh() async {
+        launchItemProvider.refresh()
+        await notifier.refreshAuthorization()
+    }
+
+    private func close() {
+        dismissWindow(id: "setup", value: true)
     }
 }
 
-#Preview("Access") {
-    InitializeView(utility: TMUtilityMock(canReadPreferences: true))
+#Preview("All Missing") {
+    InitializeView(
+        utility: TMUtilityMock(canReadPreferences: false),
+        notifier: NotificationProviderMock(availability: .needsPermission),
+        launchItemProvider: LaunchItemProvider()
+    )
 }
 
-#Preview("No Access") {
+#Preview("Partly Done") {
     InitializeView(
-        utility: TMUtilityMock(
-            error: .preferencesFilePermissionNotGranted,
-            canReadPreferences: false
-        )
+        utility: TMUtilityMock(),
+        notifier: NotificationProviderMock(),
+        launchItemProvider: LaunchItemProvider()
+    )
+}
+
+#Preview("Notifications Denied") {
+    InitializeView(
+        utility: TMUtilityMock(),
+        notifier: NotificationProviderMock(availability: .needsSettings),
+        launchItemProvider: LaunchItemProvider()
     )
 }

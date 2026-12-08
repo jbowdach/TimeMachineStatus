@@ -36,6 +36,7 @@ enum Constants {
     }
 
     enum Commands {
+        static let exportPreferences = "/usr/bin/defaults export /Library/Preferences/com.apple.TimeMachine -"
         static func startBackup(id: UUID? = nil) -> String {
             if let id {
                 return "tmutil startbackup -d \(id.uuidString)"

@@ -13,49 +13,40 @@ import Foundation
 import Logging
 import ServiceManagement
 
+@MainActor
 class LaunchItemProvider: ObservableObject {
+    private let log = Logger(label: "\(Constants.BundleIds.main).LaunchItemProvider")
+    private let launchItem = SMAppService.loginItem(identifier: Constants.BundleIds.helper)
 
-    private let log = Logger(label: "com.lukaspistrol.TimeMachineStatus.LaunchItemProvider")
+    @Published private(set) var launchAtLogin = false
+    @Published private(set) var requiresApproval = false
 
     init() {
-        let item = SMAppService.loginItem(identifier: Constants.BundleIds.helper)
-        self.launchItem = item
-        self.launchAtLogin = item.status == .enabled
+        refresh()
     }
 
-    private var launchItem: SMAppService
-
-    var requiresApproval: Bool {
-        launchItem.status == .requiresApproval
+    func refresh() {
+        guard !isPreview else { return }
+        let status = launchItem.status
+        launchAtLogin = status == .enabled
+        requiresApproval = status == .requiresApproval
     }
 
-    @Published var launchAtLogin: Bool {
-        didSet {
-            if launchAtLogin {
-                register()
+    func setLaunchAtLogin(_ enabled: Bool) {
+        guard !isPreview else { return }
+        do {
+            if enabled {
+                try launchItem.register()
             } else {
-                unregister()
+                try launchItem.unregister()
             }
+        } catch {
+            log.error("Could not change the login item: \(error)")
         }
+        refresh()
     }
 
-    func register() {
-        do {
-            log.info("Registering login item", metadata: ["loginItem": .stringConvertible(launchItem)])
-            try launchItem.register()
-        } catch {
-            log.error("Failed to register login item: \(error)")
-            launchAtLogin = launchItem.status == .enabled
-        }
-    }
-
-    func unregister() {
-        do {
-            log.info("Unregistering login item", metadata: ["loginItem": .stringConvertible(launchItem)])
-            try launchItem.unregister()
-        } catch {
-            log.error("Failed to unregister login item: \(error)")
-            launchAtLogin = launchItem.status == .enabled
-        }
+    func openLoginItemsSettings() {
+        SMAppService.openSystemSettingsLoginItems()
     }
 }

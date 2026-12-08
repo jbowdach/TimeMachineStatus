@@ -66,6 +66,7 @@
 		28FAD5AD2AFF0D7200F642E7 /* ExpandableSection.swift in Sources */ = {isa = PBXBuildFile; fileRef = 28FAD5AC2AFF0D7200F642E7 /* ExpandableSection.swift */; };
 		28FAD5AF2AFF0D9600F642E7 /* UserfacingErrorView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 28FAD5AE2AFF0D9600F642E7 /* UserfacingErrorView.swift */; };
 		D70701AB2BFC0CC700E2A01E /* BackupAlert.swift in Sources */ = {isa = PBXBuildFile; fileRef = D70701AA2BFC0CC700E2A01E /* BackupAlert.swift */; };
+		D70701AF2BFC0CC700E2A01E /* SetupStep.swift in Sources */ = {isa = PBXBuildFile; fileRef = D70701AE2BFC0CC700E2A01E /* SetupStep.swift */; };
 		D70701AD2BFC0CC700E2A01E /* NotificationProvider.swift in Sources */ = {isa = PBXBuildFile; fileRef = D70701AC2BFC0CC700E2A01E /* NotificationProvider.swift */; };
 /* End PBXBuildFile section */
 
@@ -143,6 +144,7 @@
 		28FAD5AC2AFF0D7200F642E7 /* ExpandableSection.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ExpandableSection.swift; sourceTree = "<group>"; };
 		28FAD5AE2AFF0D9600F642E7 /* UserfacingErrorView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = UserfacingErrorView.swift; sourceTree = "<group>"; };
 		D70701AA2BFC0CC700E2A01E /* BackupAlert.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BackupAlert.swift; sourceTree = "<group>"; };
+		D70701AE2BFC0CC700E2A01E /* SetupStep.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SetupStep.swift; sourceTree = "<group>"; };
 		D70701AC2BFC0CC700E2A01E /* NotificationProvider.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NotificationProvider.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
@@ -305,6 +307,7 @@
 			isa = PBXGroup;
 			children = (
 				D70701AA2BFC0CC700E2A01E /* BackupAlert.swift */,
+				D70701AE2BFC0CC700E2A01E /* SetupStep.swift */,
 				28A0026A2AFC0CB300E2A01E /* Preferences */,
 				28A002692AFC0CAB00E2A01E /* BackupState */,
 			);
@@ -514,6 +517,7 @@
 				28A002522AFC03A200E2A01E /* TMUtility.swift in Sources */,
 				D70701AD2BFC0CC700E2A01E /* NotificationProvider.swift in Sources */,
 				D70701AB2BFC0CC700E2A01E /* BackupAlert.swift in Sources */,
+				D70701AF2BFC0CC700E2A01E /* SetupStep.swift in Sources */,
 				280AF0D32CAC4B2C000B389B /* PreferencesFileImporterViewModifier.swift in Sources */,
 				281822672AFD86AC0067E564 /* Color+RawRepresentable.swift in Sources */,
 				2818224F2AFCF8500067E564 /* MenuView.swift in Sources */,
