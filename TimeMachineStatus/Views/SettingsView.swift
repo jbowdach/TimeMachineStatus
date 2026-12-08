@@ -31,6 +31,10 @@ enum StorageKeys {
     static let showPercentage = Key(id: "showPercentage", default: true)
     static let animateIcon = Key(id: "animateIcon", default: true)
 
+    static let notificationsEnabled = Key(id: "notificationsEnabled", default: false)
+    static let notificationsOverdueDays = Key(id: "notificationsOverdueDays", default: 1)
+    static let notificationLedger = Key(id: "notificationLedger", default: Data())
+
     static let logLevel = Key(id: "logLevel", default: Logger.Level.info)
 }
 
@@ -69,6 +73,12 @@ struct SettingsView: View {
     @AppStorage(StorageKeys.logLevel.id)
     private var logLevel: Logger.Level = StorageKeys.logLevel.default
 
+    @AppStorage(StorageKeys.notificationsEnabled.id)
+    private var notificationsEnabled = StorageKeys.notificationsEnabled.default
+
+    @AppStorage(StorageKeys.notificationsOverdueDays.id)
+    private var notificationsOverdueDays = StorageKeys.notificationsOverdueDays.default
+
     enum Tabs: Hashable, CaseIterable {
         case general
         case appearance
@@ -78,7 +88,7 @@ struct SettingsView: View {
             switch self {
             case .about: 350
             case .appearance: 450
-            case .general: 320
+            case .general: 540
             }
         }
 
@@ -92,11 +102,18 @@ struct SettingsView: View {
     @ObservedObject private var updaterViewModel: UpdaterViewModel
     @State private var utility: any TMUtility
     private let updater: SPUUpdater
+    private let notifier: any NotificationProvider
 
-    init(updater: SPUUpdater, utility: any TMUtility, selection: Tabs = .general) {
+    init(
+        updater: SPUUpdater,
+        utility: any TMUtility,
+        notifier: any NotificationProvider,
+        selection: Tabs = .general
+    ) {
         self.updater = updater
         self.updaterViewModel = UpdaterViewModel(updater: updater)
         self.utility = utility
+        self.notifier = notifier
         self.selection = selection
     }
 
@@ -146,6 +163,7 @@ struct SettingsView: View {
                     isOn: $updaterViewModel.automaticallyChecksForUpdates
                 )
             }
+            notificationsSection
             Section {
                 Picker("settings_item_loglevel", selection: $logLevel) {
                     Text("settings_item_loglevel_debug").tag(Logger.Level.trace)
@@ -164,6 +182,38 @@ struct SettingsView: View {
         }
         .tag(Tabs.general)
         .preferencesFileImporter($showPicker)
+    }
+
+    private var notificationsSection: some View {
+        Section("settings_section_notifications") {
+            VStack(alignment: .leading) {
+                Toggle("settings_item_notifications_enabled", isOn: $notificationsEnabled)
+                    .onChange(of: notificationsEnabled) { _, enabled in
+                        if enabled {
+                            Task { await notifier.requestAuthorization() }
+                        }
+                    }
+                if notificationsEnabled, notifier.isDenied {
+                    Text("settings_item_notifications_denied")
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                    Button("settings_button_notification_settings") {
+                        NSWorkspace.shared.open(Constants.URLs.notificationSettings)
+                    }
+                }
+            }
+            if notificationsEnabled {
+                Picker("settings_item_notifications_overdue", selection: $notificationsOverdueDays) {
+                    Text("settings_item_notifications_1_day").tag(1)
+                    Text("settings_item_notifications_3_days").tag(3)
+                    Text("settings_item_notifications_1_week").tag(7)
+                }
+            }
+        }
+        .task { await notifier.refreshAuthorization() }
+        .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in
+            Task { await notifier.refreshAuthorization() }
+        }
     }
 
     private var appearandeTab: some View {
@@ -285,6 +335,7 @@ struct SettingsView: View {
     SettingsView(
         updater: SPUStandardUpdaterController(updaterDelegate: nil, userDriverDelegate: nil).updater,
         utility: TMUtilityMock(),
+        notifier: NotificationProviderMock(),
         selection: .general
     )
 }
@@ -293,14 +344,36 @@ struct SettingsView: View {
     SettingsView(
         updater: SPUStandardUpdaterController(updaterDelegate: nil, userDriverDelegate: nil).updater,
         utility: TMUtilityMock(error: .preferencesFilePermissionNotGranted, canReadPreferences: false),
+        notifier: NotificationProviderMock(),
         selection: .general
     )
+}
+
+#Preview("General/Notifications") {
+    notificationsPreview(isDenied: false)
+}
+
+#Preview("General/Notifications Denied") {
+    notificationsPreview(isDenied: true)
+}
+
+@MainActor
+private func notificationsPreview(isDenied: Bool) -> some View {
+    let defaults = UserDefaults(suiteName: "\(Bundle.identifier).notification-previews")
+    defaults?.set(true, forKey: StorageKeys.notificationsEnabled.id)
+    return SettingsView(
+        updater: SPUStandardUpdaterController(updaterDelegate: nil, userDriverDelegate: nil).updater,
+        utility: TMUtilityMock(),
+        notifier: NotificationProviderMock(isDenied: isDenied)
+    )
+    .defaultAppStorage(defaults ?? .standard)
 }
 
 #Preview("Appearance") {
     SettingsView(
         updater: SPUStandardUpdaterController(updaterDelegate: nil, userDriverDelegate: nil).updater,
         utility: TMUtilityMock(),
+        notifier: NotificationProviderMock(),
         selection: .appearance
     )
 }
@@ -309,6 +382,7 @@ struct SettingsView: View {
     SettingsView(
         updater: SPUStandardUpdaterController(updaterDelegate: nil, userDriverDelegate: nil).updater,
         utility: TMUtilityMock(),
+        notifier: NotificationProviderMock(),
         selection: .about
     )
 }

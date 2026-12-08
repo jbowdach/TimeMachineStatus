@@ -55,7 +55,8 @@ struct TimeMachineStatusApp: App {
         Settings {
             SettingsView(
                 updater: appDelegate.updaterController.updater,
-                utility: appDelegate.utility
+                utility: appDelegate.utility,
+                notifier: appDelegate.notifier
             )
         }
     }

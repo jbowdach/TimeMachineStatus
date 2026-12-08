@@ -21,6 +21,9 @@ enum Constants {
     enum URLs {
         static let timeMachinePreferencesPlist = URL(fileURLWithPath: "/Library/Preferences/com.apple.TimeMachine.plist")
         static let timeMachineSystemSettings: URL = URL(string: "x-apple.systempreferences:com.apple.Time-Machine-Settings.extension")!
+        static let notificationSettings = URL(
+            string: "x-apple.systempreferences:com.apple.Notifications-Settings.extension?id=\(BundleIds.main)"
+        )!
         static let authorURL: URL = URL(string: "https://lukaspistrol.com")!
 
         static let bugReport: URL = URL(string: "https://github.com/lukepistrol/TimeMachineStatus/issues/new/choose")!

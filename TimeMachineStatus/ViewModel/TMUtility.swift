@@ -87,6 +87,8 @@ class TMUtilityImpl: TMUtility {
 
     private var timer: Timer?
 
+    @ObservationIgnored var notifier: (any NotificationProvider)?
+
     var canReadPreferences: Bool {
         do {
             _ = try Data(contentsOf: Constants.URLs.timeMachinePreferencesPlist)
@@ -119,11 +121,12 @@ class TMUtilityImpl: TMUtility {
         let timeInterval: TimeInterval = isIdle && !force ? 15 : force ? 0 : 2
         timer = Timer.scheduledTimer(withTimeInterval: timeInterval, repeats: false) { [weak self] _ in
             guard let self else { return }
-            Task {
+            Task { @MainActor in
                 async let update: Void = self.updateStatus()
                 async let read: Void = self.readPreferences()
 
                 _ = await [update, read]
+                self.notifier?.check(utility: self)
             }
         }
     }

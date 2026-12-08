@@ -65,6 +65,8 @@
 		28FAD5AB2AFE9BF300F642E7 /* CustomLabeledContentStyle.swift in Sources */ = {isa = PBXBuildFile; fileRef = 28FAD5AA2AFE9BF300F642E7 /* CustomLabeledContentStyle.swift */; };
 		28FAD5AD2AFF0D7200F642E7 /* ExpandableSection.swift in Sources */ = {isa = PBXBuildFile; fileRef = 28FAD5AC2AFF0D7200F642E7 /* ExpandableSection.swift */; };
 		28FAD5AF2AFF0D9600F642E7 /* UserfacingErrorView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 28FAD5AE2AFF0D9600F642E7 /* UserfacingErrorView.swift */; };
+		D70701AB2BFC0CC700E2A01E /* BackupAlert.swift in Sources */ = {isa = PBXBuildFile; fileRef = D70701AA2BFC0CC700E2A01E /* BackupAlert.swift */; };
+		D70701AD2BFC0CC700E2A01E /* NotificationProvider.swift in Sources */ = {isa = PBXBuildFile; fileRef = D70701AC2BFC0CC700E2A01E /* NotificationProvider.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXCopyFilesBuildPhase section */
@@ -140,6 +142,8 @@
 		28FAD5AA2AFE9BF300F642E7 /* CustomLabeledContentStyle.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CustomLabeledContentStyle.swift; sourceTree = "<group>"; };
 		28FAD5AC2AFF0D7200F642E7 /* ExpandableSection.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ExpandableSection.swift; sourceTree = "<group>"; };
 		28FAD5AE2AFF0D9600F642E7 /* UserfacingErrorView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = UserfacingErrorView.swift; sourceTree = "<group>"; };
+		D70701AA2BFC0CC700E2A01E /* BackupAlert.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BackupAlert.swift; sourceTree = "<group>"; };
+		D70701AC2BFC0CC700E2A01E /* NotificationProvider.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NotificationProvider.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -289,6 +293,7 @@
 		28A002502AFC039500E2A01E /* ViewModel */ = {
 			isa = PBXGroup;
 			children = (
+				D70701AC2BFC0CC700E2A01E /* NotificationProvider.swift */,
 				28A002512AFC03A200E2A01E /* TMUtility.swift */,
 				28F2D43F2B02560400B75998 /* LaunchItemProvider.swift */,
 				28F2D4462B02F62400B75998 /* UpdaterViewModel.swift */,
@@ -299,6 +304,7 @@
 		28A002532AFC03D700E2A01E /* Model */ = {
 			isa = PBXGroup;
 			children = (
+				D70701AA2BFC0CC700E2A01E /* BackupAlert.swift */,
 				28A0026A2AFC0CB300E2A01E /* Preferences */,
 				28A002692AFC0CAB00E2A01E /* BackupState */,
 			);
@@ -506,6 +512,8 @@
 				28A0021D2AFBBFC300E2A01E /* SettingsView.swift in Sources */,
 				28A0025C2AFC04B300E2A01E /* Idle.swift in Sources */,
 				28A002522AFC03A200E2A01E /* TMUtility.swift in Sources */,
+				D70701AD2BFC0CC700E2A01E /* NotificationProvider.swift in Sources */,
+				D70701AB2BFC0CC700E2A01E /* BackupAlert.swift in Sources */,
 				280AF0D32CAC4B2C000B389B /* PreferencesFileImporterViewModifier.swift in Sources */,
 				281822672AFD86AC0067E564 /* Color+RawRepresentable.swift in Sources */,
 				2818224F2AFCF8500067E564 /* MenuView.swift in Sources */,
