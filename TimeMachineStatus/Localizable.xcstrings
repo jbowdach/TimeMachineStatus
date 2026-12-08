@@ -2159,19 +2159,19 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "TimeMachineStatus benötigt Zugriff auf deine Time Machine-Einstellungen. Klicke hier, um den Zugriff zu erlauben."
+            "value" : "TimeMachineStatus kann deine Time Machine-Einstellungen nicht lesen. Klicke für Details."
           }
         },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "TimeMachineStatus needs access to your Time Machine settings. Click to fix."
+            "value" : "TimeMachineStatus can't read your Time Machine settings. Click for details."
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "TimeMachineStatus deve poter accedere alle impostazioni di Time Machine. Fai clic per concedere l'accesso."
+            "value" : "TimeMachineStatus non riesce a leggere le impostazioni di Time Machine. Fai clic per i dettagli."
           }
         }
       }
@@ -2393,6 +2393,28 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Apri le impostazioni delle notifiche"
+          }
+        }
+      }
+    },
+    "settings_button_request_notification_permission" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mitteilungen erlauben"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Allow Notifications"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Consenti notifiche"
           }
         }
       }
@@ -2959,28 +2981,6 @@
         }
       }
     },
-    "settings_item_notifications_denied" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Mitteilungen für TimeMachineStatus sind deaktiviert."
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Notifications are turned off for TimeMachineStatus."
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Le notifiche per TimeMachineStatus sono disattivate."
-          }
-        }
-      }
-    },
     "settings_item_notifications_enabled" : {
       "localizations" : {
         "de" : {
@@ -3021,6 +3021,28 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Avvisa se non ci sono backup da"
+          }
+        }
+      }
+    },
+    "settings_item_notifications_unavailable" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "TimeMachineStatus kann keine Mitteilungen anzeigen."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "TimeMachineStatus can’t show notifications."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "TimeMachineStatus non può mostrare le notifiche."
           }
         }
       }

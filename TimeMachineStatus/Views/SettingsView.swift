@@ -193,12 +193,18 @@ struct SettingsView: View {
                             Task { await notifier.requestAuthorization() }
                         }
                     }
-                if notificationsEnabled, notifier.isDenied {
-                    Text("settings_item_notifications_denied")
+                if notificationsEnabled, notifier.availability != .available {
+                    Text("settings_item_notifications_unavailable")
                         .font(.caption)
                         .foregroundStyle(.secondary)
-                    Button("settings_button_notification_settings") {
-                        NSWorkspace.shared.open(Constants.URLs.notificationSettings)
+                    if notifier.availability == .needsPermission {
+                        Button("settings_button_request_notification_permission") {
+                            Task { await notifier.requestAuthorization() }
+                        }
+                    } else {
+                        Button("settings_button_notification_settings") {
+                            NSWorkspace.shared.open(Constants.URLs.notificationSettings)
+                        }
                     }
                 }
             }
@@ -350,21 +356,25 @@ struct SettingsView: View {
 }
 
 #Preview("General/Notifications") {
-    notificationsPreview(isDenied: false)
+    notificationsPreview(availability: .available)
 }
 
 #Preview("General/Notifications Denied") {
-    notificationsPreview(isDenied: true)
+    notificationsPreview(availability: .needsSettings)
+}
+
+#Preview("General/Notifications Permission Needed") {
+    notificationsPreview(availability: .needsPermission)
 }
 
 @MainActor
-private func notificationsPreview(isDenied: Bool) -> some View {
+private func notificationsPreview(availability: BackupNotificationAvailability) -> some View {
     let defaults = UserDefaults(suiteName: "\(Bundle.identifier).notification-previews")
     defaults?.set(true, forKey: StorageKeys.notificationsEnabled.id)
     return SettingsView(
         updater: SPUStandardUpdaterController(updaterDelegate: nil, userDriverDelegate: nil).updater,
         utility: TMUtilityMock(),
-        notifier: NotificationProviderMock(isDenied: isDenied)
+        notifier: NotificationProviderMock(availability: availability)
     )
     .defaultAppStorage(defaults ?? .standard)
 }

@@ -16,7 +16,7 @@ import UserNotifications
 
 @MainActor
 protocol NotificationProvider {
-    var isDenied: Bool { get }
+    var availability: BackupNotificationAvailability { get }
 
     func requestAuthorization() async
     func refreshAuthorization() async
@@ -26,10 +26,10 @@ protocol NotificationProvider {
 @MainActor
 @Observable
 class NotificationProviderMock: NotificationProvider {
-    let isDenied: Bool
+    let availability: BackupNotificationAvailability
 
-    init(isDenied: Bool = false) {
-        self.isDenied = isDenied
+    init(availability: BackupNotificationAvailability = .available) {
+        self.availability = availability
     }
 
     func requestAuthorization() async {}
@@ -40,7 +40,7 @@ class NotificationProviderMock: NotificationProvider {
 @MainActor
 @Observable
 class NotificationProviderImpl: NSObject, NotificationProvider, UNUserNotificationCenterDelegate {
-    private(set) var isDenied = false
+    private(set) var availability: BackupNotificationAvailability = .needsSettings
     @ObservationIgnored var openAppSettings: (() -> Bool)?
 
     @ObservationIgnored
@@ -58,11 +58,16 @@ class NotificationProviderImpl: NSObject, NotificationProvider, UNUserNotificati
     private let center = UNUserNotificationCenter.current()
     private let log = Logger(label: "\(Bundle.identifier).NotificationProvider")
     @ObservationIgnored private var isChecking = false
+    @ObservationIgnored private var isRequestingAuthorization = false
     @ObservationIgnored private lazy var ledger = loadLedger()
 
     func requestAuthorization() async {
+        guard isEnabled, !isRequestingAuthorization else { return }
+        isRequestingAuthorization = true
+        defer { isRequestingAuthorization = false }
+
         do {
-            if await authorizationStatus() == .notDetermined, isEnabled {
+            if await readAvailability() == .needsPermission, isEnabled {
                 _ = try await center.requestAuthorization(options: [.alert, .sound])
             }
         } catch {
@@ -72,13 +77,18 @@ class NotificationProviderImpl: NSObject, NotificationProvider, UNUserNotificati
     }
 
     func refreshAuthorization() async {
-        _ = await authorizationStatus()
+        _ = await readAvailability()
     }
 
-    private func authorizationStatus() async -> UNAuthorizationStatus {
-        let status = await center.notificationSettings().authorizationStatus
-        isDenied = status == .denied
-        return status
+    private func readAvailability() async -> BackupNotificationAvailability {
+        let settings = await center.notificationSettings()
+        let availability = BackupNotificationAvailability(
+            status: settings.authorizationStatus,
+            alertSetting: settings.alertSetting,
+            alertStyle: settings.alertStyle
+        )
+        self.availability = availability
+        return availability
     }
 
     func check(utility: any TMUtility) {
@@ -86,9 +96,9 @@ class NotificationProviderImpl: NSObject, NotificationProvider, UNUserNotificati
         isChecking = true
         Task {
             defer { isChecking = false }
-            let authorization = await authorizationStatus()
+            let availability = await readAvailability()
             guard isEnabled else { return }
-            await updateAlerts(utility: utility, canSend: authorization == .authorized)
+            await updateAlerts(utility: utility, canSend: availability == .available)
         }
     }
 
@@ -108,12 +118,17 @@ class NotificationProviderImpl: NSObject, NotificationProvider, UNUserNotificati
         )
         let suppressed = suppressedAlerts(preferences: preferences, running: running, runningID: runningID)
         let previous = ledger
-        let (send, resolved) = ledger.due(alerts, now: now, preserving: suppressed)
+        let (send, resolved) = ledger.due(
+            alerts,
+            now: now,
+            destinations: preferences?.destinations ?? [],
+            preserving: suppressed
+        )
         if !resolved.isEmpty {
             center.removeDeliveredNotifications(withIdentifiers: resolved.map(\.notificationIdentifier))
         }
         if ledger != previous {
-            saveLedger()
+            saveLedger(ledger)
         }
 
         guard canSend else { return }
@@ -178,7 +193,7 @@ class NotificationProviderImpl: NSObject, NotificationProvider, UNUserNotificati
         do {
             try await center.add(request)
             ledger.recordSent(alert, now: .now)
-            saveLedger()
+            saveLedger(ledger)
         } catch {
             log.error("Error sending notification: \(error)")
         }
@@ -187,14 +202,16 @@ class NotificationProviderImpl: NSObject, NotificationProvider, UNUserNotificati
     private func loadLedger() -> BackupAlertLedger {
         guard !ledgerData.isEmpty else { return BackupAlertLedger() }
         do {
-            return try JSONDecoder().decode(BackupAlertLedger.self, from: ledgerData)
+            let loaded = try JSONDecoder().decode(BackupAlertLedger.self, from: ledgerData)
+            saveLedger(loaded)
+            return loaded
         } catch {
             log.error("Error reading notification ledger: \(error)")
             return BackupAlertLedger()
         }
     }
 
-    private func saveLedger() {
+    private func saveLedger(_ ledger: BackupAlertLedger) {
         do {
             let data = try JSONEncoder().encode(ledger)
             if data != ledgerData {

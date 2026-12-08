@@ -68,6 +68,7 @@ class AppDelegate: NSObject, NSApplicationDelegate {
             UNUserNotificationCenter.current().delegate = notifier
             utility.notifier = notifier
             setupStatusItem()
+            Task { await notifier.requestAuthorization() }
         }
 
         // subscribe to size changes of the menu bar item

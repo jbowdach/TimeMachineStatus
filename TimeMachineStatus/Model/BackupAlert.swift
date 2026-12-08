@@ -10,6 +10,23 @@
 //
 
 import Foundation
+import UserNotifications
+
+enum BackupNotificationAvailability {
+    case available
+    case needsPermission
+    case needsSettings
+
+    init(status: UNAuthorizationStatus, alertSetting: UNNotificationSetting, alertStyle: UNAlertStyle) {
+        if status == .notDetermined {
+            self = .needsPermission
+        } else if status == .authorized, alertSetting == .enabled, alertStyle == .banner || alertStyle == .alert {
+            self = .available
+        } else {
+            self = .needsSettings
+        }
+    }
+}
 
 enum BackupAlert: Hashable {
     case backupFailed(destinationID: UUID, name: String?, attempt: Date)
@@ -56,8 +73,7 @@ enum BackupAlert: Hashable {
     var repeatInterval: TimeInterval {
         switch self {
         case .diskNearlyFull: 7 * Self.day
-        case .autoBackupOff, .overdue, .cannotCheck: Self.day
-        case .backupFailed: .infinity
+        case .autoBackupOff, .overdue, .cannotCheck, .backupFailed: Self.day
         }
     }
 
@@ -123,17 +139,61 @@ struct BackupAlertLedger: Codable, Equatable {
         var lastSent: Date?
     }
 
+    private struct Failure: Codable, Equatable {
+        let attempt: Date
+        var lastSent: Date?
+    }
+
     private var observations: [BackupAlert.ID: Observation] = [:]
-    private var failedAttempts: [UUID: Set<Date>] = [:]
+    private var failures: [UUID: Failure] = [:]
+
+    private enum CodingKeys: String, CodingKey {
+        case observations, failures, failedAttempts
+    }
+
+    init() {}
+
+    init(from decoder: any Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        observations = try container.decode([BackupAlert.ID: Observation].self, forKey: .observations)
+        if let saved = try container.decodeIfPresent([UUID: Failure].self, forKey: .failures) {
+            failures = saved
+        } else {
+            let legacy = try container.decode([UUID: Set<Date>].self, forKey: .failedAttempts)
+            for (id, attempts) in legacy {
+                if let attempt = attempts.max() {
+                    failures[id] = Failure(attempt: attempt, lastSent: observations[.backupFailed(id)]?.lastSent)
+                }
+            }
+        }
+    }
+
+    func encode(to encoder: any Encoder) throws {
+        var container = encoder.container(keyedBy: CodingKeys.self)
+        try container.encode(observations, forKey: .observations)
+        try container.encode(failures, forKey: .failures)
+    }
 
     mutating func due(
         _ current: Set<BackupAlert>,
         now: Date,
+        destinations: [Destination] = [],
         preserving suppressed: Set<BackupAlert.ID> = []
     ) -> (send: Set<BackupAlert>, resolved: Set<BackupAlert.ID>) {
         let active = Set(current.map(\.id))
         let known = Set(observations.keys)
-        let resolved = current.contains(.cannotCheck) ? [] : known.subtracting(active).subtracting(suppressed)
+        let canCheck = !current.contains(.cannotCheck)
+        let resolved = canCheck ? known.subtracting(active).subtracting(suppressed) : []
+        if canCheck {
+            for destination in destinations {
+                let id = destination.destinationID
+                if !suppressed.contains(.backupFailed(id)),
+                   let failure = failures[id], failure.lastSent != nil,
+                   let success = destination.snapshotDates?.max(), success > failure.attempt {
+                    failures[id]?.lastSent = nil
+                }
+            }
+        }
         for id in resolved {
             observations.removeValue(forKey: id)
         }
@@ -144,7 +204,9 @@ struct BackupAlertLedger: Codable, Equatable {
             observations[alert.id] = observation
 
             if case .backupFailed(let id, _, let attempt) = alert {
-                if failedAttempts[id]?.contains(attempt) != true {
+                let failure = failures[id]
+                if failure.map({ attempt > $0.attempt }) ?? true,
+                   failure?.lastSent.map({ now.timeIntervalSince($0) >= alert.repeatInterval }) ?? true {
                     send.insert(alert)
                 }
             } else if now.timeIntervalSince(observation.firstSeen) >= alert.hold,
@@ -156,9 +218,12 @@ struct BackupAlertLedger: Codable, Equatable {
     }
 
     mutating func recordSent(_ alert: BackupAlert, now: Date) {
-        observations[alert.id]?.lastSent = now
         if case .backupFailed(let id, _, let attempt) = alert {
-            failedAttempts[id, default: []].insert(attempt)
+            if failures[id].map({ attempt > $0.attempt }) ?? true {
+                failures[id] = Failure(attempt: attempt, lastSent: now)
+            }
+        } else {
+            observations[alert.id]?.lastSent = now
         }
     }
 }
