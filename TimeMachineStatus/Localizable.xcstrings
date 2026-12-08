@@ -69,19 +69,19 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Klicke in den Time Machine-Einstellungen auf „Optionen“ und stelle „Backup-Häufigkeit“ auf „Automatisch“."
+            "value" : "Klicke in den Time Machine-Einstellungen auf „Optionen“ und stelle „Backup-Häufigkeit“ auf „Jede Stunde automatisch“."
           }
         },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "In Time Machine settings, click Options and set Back up frequency to Automatically."
+            "value" : "In Time Machine settings, click Options and set Back up frequency to Automatically every hour."
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Nelle impostazioni di Time Machine, fai clic su Opzioni e imposta la frequenza di backup su Automaticamente."
+            "value" : "Nelle impostazioni di Time Machine, fai clic su Opzioni e imposta «Frequenza di backup» su «Automaticamente ogni ora»."
           }
         }
       }
@@ -3617,6 +3617,75 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Salta per ora"
+          }
+        }
+      }
+    },
+    "setup_status_denied" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zugriff verweigert"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Permission denied"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Autorizzazione negata"
+          }
+        }
+      }
+    },
+    "setup_status_done" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Abgeschlossen"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Complete"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Completato"
+          }
+        }
+      }
+    },
+    "setup_status_pending" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ausstehend"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pending"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Da completare"
           }
         }
       }

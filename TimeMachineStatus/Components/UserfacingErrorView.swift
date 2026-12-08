@@ -52,7 +52,6 @@ struct UserfacingErrorView: View {
             }
             .padding(8)
             .card(.bar)
-            .padding()
             .preferencesFileImporter($openPreferencesFile, onSelection: onPreferencesSelection)
         }
     }

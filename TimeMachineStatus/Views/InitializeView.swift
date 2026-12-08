@@ -23,6 +23,7 @@ struct InitializeView: View {
     let utility: any TMUtility
     let notifier: any NotificationProvider
     @ObservedObject var launchItemProvider: LaunchItemProvider
+    var autoCloseOnCompletion = false
     @State private var showPicker = false
 
     private var missingSteps: Set<SetupStep> {
@@ -38,8 +39,17 @@ struct InitializeView: View {
         utility.didReadPreferences && missingSteps.contains(.access)
     }
 
+    private var nextStep: SetupStep? {
+        SetupStep.allCases.first { missingSteps.contains($0) && ($0 != .access || showsAccess) }
+    }
+
+    private var accessDenied: Bool {
+        if case .preferencesFilePermissionNotGranted = utility.error { return true }
+        return false
+    }
+
     var body: some View {
-        VStack(spacing: 16) {
+        VStack(spacing: 4) {
             VStack(spacing: 6) {
                 Image(.icon)
                     .resizable()
@@ -51,44 +61,58 @@ struct InitializeView: View {
                     .foregroundStyle(.secondary)
                     .multilineTextAlignment(.center)
             }
-            VStack(spacing: 8) {
-                if showsAccess {
-                    row(
-                        "setup_access_title",
-                        hint: "setup_access_hint",
-                        done: false,
-                        button: "button_grant_access"
-                    ) { showPicker = true }
+            Form {
+                Section {
+                    if showsAccess {
+                        row(
+                            .access,
+                            title: "setup_access_title",
+                            hint: "setup_access_hint",
+                            denied: accessDenied,
+                            button: "button_grant_access",
+                            buttonBelow: true
+                        ) { showPicker = true }
+                    }
+                    notificationsRow
+                    loginRow
                 }
-                notificationsRow
-                loginRow
             }
-            Text("setup_footer")
-                .font(.caption)
-                .foregroundStyle(.secondary)
-            Button(missingSteps.isEmpty ? "setup_done" : "setup_skip") {
-                setupSkippedSteps = SetupStep.encodeSkipped(missingSteps)
-                close()
+            .formStyle(.grouped)
+            .scrollDisabled(true)
+            .fixedSize(horizontal: false, vertical: true)
+            VStack(spacing: 16) {
+                Text("setup_footer")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+                if missingSteps.isEmpty {
+                    Button("setup_done", action: close)
+                        .buttonStyle(.bordered)
+                        .keyboardShortcut(.defaultAction)
+                } else {
+                    Button("setup_skip") {
+                        setupSkippedSteps = SetupStep.encodeSkipped(missingSteps)
+                        close()
+                    }
+                    .buttonStyle(.plain)
+                }
             }
-            .keyboardShortcut(.defaultAction)
         }
-        .padding(20)
+        .padding(.vertical, 20)
+        .padding(.horizontal, 8)
         .frame(width: 420)
-        .backgroundVisualEffect(.hudWindow)
         .onAppear { if !isPreview { NSApp.activate() } }
         .task { await refresh() }
         .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in
             Task { await refresh() }
         }
-        .task(id: missingSteps) {
-            guard missingSteps.isEmpty, !isPreview else { return }
+        .task(id: autoCloseOnCompletion && missingSteps.isEmpty) {
+            guard autoCloseOnCompletion, missingSteps.isEmpty, !isPreview else { return }
             do {
                 try await Task.sleep(for: .seconds(1))
+                try Task.checkCancellation()
                 close()
-            } catch is CancellationError {
-                // A step became incomplete or the window closed.
             } catch {
-                return
+                // The window closed, a step became incomplete, or setup was opened from the menu.
             }
         }
         .preferencesFileImporter($showPicker) { utility.start(force: true) }
@@ -98,10 +122,12 @@ struct InitializeView: View {
     private var notificationsRow: some View {
         let denied = notifier.availability == .needsSettings
         return row(
-            "setup_alerts_title",
+            .notifications,
+            title: "setup_alerts_title",
             hint: denied ? "setup_alerts_denied" : "setup_alerts_hint",
-            done: !missingSteps.contains(.notifications),
-            button: denied ? "settings_button_notification_settings" : "button_turn_on"
+            denied: denied,
+            button: denied ? "settings_button_notification_settings" : "button_turn_on",
+            buttonBelow: denied
         ) {
             notificationsEnabled = true
             if denied {
@@ -115,10 +141,11 @@ struct InitializeView: View {
     private var loginRow: some View {
         let requiresApproval = launchItemProvider.requiresApproval
         return row(
-            "setup_login_title",
+            .login,
+            title: "setup_login_title",
             hint: requiresApproval ? "setup_login_approval" : "setup_login_hint",
-            done: !missingSteps.contains(.login),
-            button: requiresApproval ? "setup_open_login_items" : "button_turn_on"
+            button: requiresApproval ? "setup_open_login_items" : "button_turn_on",
+            buttonBelow: requiresApproval
         ) {
             if requiresApproval {
                 launchItemProvider.openLoginItemsSettings()
@@ -128,28 +155,93 @@ struct InitializeView: View {
         }
     }
 
+    @ViewBuilder
     private func row(
-        _ title: LocalizedStringKey,
+        _ step: SetupStep,
+        title: LocalizedStringKey,
         hint: LocalizedStringKey,
-        done: Bool,
+        denied: Bool = false,
         button: LocalizedStringKey,
+        buttonBelow: Bool = false,
         action: @escaping () -> Void
     ) -> some View {
-        HStack {
-            done.image
+        let status: StepStatus = missingSteps.contains(step) ? (denied ? .denied : .pending) : .done
+        let summary = HStack(alignment: .firstTextBaseline, spacing: 8) {
+            Image(systemSymbol: status.symbol)
+                .foregroundStyle(status.color)
+                .frame(width: 16)
+                .accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 3) {
                 Text(title).font(.headline)
                 Text(hint)
                     .font(.caption)
                     .foregroundStyle(.secondary)
-                    .fixedSize(horizontal: false, vertical: true)
             }
-            Spacer()
-            Button(button, action: action)
-                .disabled(done)
+            .fixedSize(horizontal: false, vertical: true)
         }
-        .padding(10)
-        .card(.background.secondary)
+        .accessibilityElement(children: .combine)
+        .accessibilityValue(Text(status.label))
+
+        let control = Button(button, action: action)
+            .fixedSize(horizontal: true, vertical: false)
+            .accessibilityLabel(Text("\(Text(button)) — \(Text(title))"))
+
+        if status == .done {
+            summary.frame(maxWidth: .infinity, alignment: .leading)
+        } else if buttonBelow {
+            VStack(alignment: .leading, spacing: 8) {
+                summary
+                styleAction(control, prominent: step == nextStep)
+                    .frame(maxWidth: .infinity, alignment: .trailing)
+            }
+        } else {
+            HStack(spacing: 10) {
+                summary
+                Spacer(minLength: 0)
+                styleAction(control, prominent: step == nextStep)
+            }
+        }
+    }
+
+    @ViewBuilder
+    private func styleAction(_ button: some View, prominent: Bool) -> some View {
+        if prominent {
+            button
+                .buttonStyle(.borderedProminent)
+                .keyboardShortcut(.defaultAction)
+        } else {
+            button
+                .buttonStyle(.plain)
+                .foregroundStyle(.tint)
+        }
+    }
+
+    private enum StepStatus {
+        case pending, done, denied
+
+        var symbol: SFSymbol {
+            switch self {
+            case .pending: .circle
+            case .done: .checkmarkCircleFill
+            case .denied: .xmarkCircleFill
+            }
+        }
+
+        var color: Color {
+            switch self {
+            case .pending: .secondary
+            case .done: .green
+            case .denied: .red
+            }
+        }
+
+        var label: LocalizedStringKey {
+            switch self {
+            case .pending: "setup_status_pending"
+            case .done: "setup_status_done"
+            case .denied: "setup_status_denied"
+            }
+        }
     }
 
     private func refresh() async {

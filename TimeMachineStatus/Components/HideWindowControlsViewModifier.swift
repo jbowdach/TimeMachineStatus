@@ -11,21 +11,30 @@
 
 import SwiftUI
 
-private struct HideWindowControlsViewModifier: ViewModifier {
-
+private struct WindowControlsHider: NSViewRepresentable {
     let types: [NSWindow.ButtonType]
 
-    func body(content: Content) -> some View {
-        content
-            .onReceive(NotificationCenter.default.publisher(for: NSWindow.didBecomeKeyNotification)) { _ in
-                guard let window = NSApplication.shared.windows.first(where: { $0.isKeyWindow }) else { return }
-                hideWindowControls(for: window)
-            }
+    func makeNSView(context: Context) -> WindowView {
+        WindowView()
     }
 
-    private func hideWindowControls(for window: NSWindow) {
-        types.forEach {
-            window.standardWindowButton($0)?.isHidden = true
+    func updateNSView(_ view: WindowView, context: Context) {
+        view.types = types
+        view.hideControls()
+    }
+
+    final class WindowView: NSView {
+        var types: [NSWindow.ButtonType] = []
+
+        override func viewDidMoveToWindow() {
+            super.viewDidMoveToWindow()
+            hideControls()
+        }
+
+        func hideControls() {
+            for type in types {
+                window?.standardWindowButton(type)?.isHidden = true
+            }
         }
     }
 }
@@ -38,6 +47,6 @@ extension View {
             .zoomButton
         ]
     ) -> some View {
-        modifier(HideWindowControlsViewModifier(types: types))
+        background(WindowControlsHider(types: types))
     }
 }

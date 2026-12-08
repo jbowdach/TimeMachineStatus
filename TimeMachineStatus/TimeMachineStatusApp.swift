@@ -22,6 +22,7 @@ struct TimeMachineStatusApp: App {
 
     @Environment(\.openWindow) private var openWindow
     @StateObject private var launchItemProvider = LaunchItemProvider()
+    @State private var autoCloseSetupOnCompletion = false
 
     @AppStorage(StorageKeys.notificationsEnabled.id)
     private var notificationsEnabled = StorageKeys.notificationsEnabled.default
@@ -55,7 +56,8 @@ struct TimeMachineStatusApp: App {
             InitializeView(
                 utility: appDelegate.utility,
                 notifier: appDelegate.notifier,
-                launchItemProvider: launchItemProvider
+                launchItemProvider: launchItemProvider,
+                autoCloseOnCompletion: autoCloseSetupOnCompletion
             )
         }
         .defaultLaunchBehavior(.suppressed)
@@ -66,15 +68,16 @@ struct TimeMachineStatusApp: App {
         .windowStyle(.hiddenTitleBar)
         .windowToolbarStyle(.unifiedCompact)
         .onChange(of: appDelegate.setupRequest) {
-            showSetup()
+            showSetup(autoCloseOnCompletion: false)
         }
         .onChange(of: appDelegate.utility.didReadPreferences, initial: true) {
             guard appDelegate.utility.didReadPreferences, !isPreview else { return }
             Task {
                 launchItemProvider.refresh()
                 await appDelegate.notifier.refreshAuthorization()
-                if SetupStep.shouldShow(missing: missingSteps, skipped: SetupStep.decodeSkipped(setupSkippedSteps)) {
-                    showSetup()
+                if appDelegate.setupRequest == 0,
+                   SetupStep.shouldShow(missing: missingSteps, skipped: SetupStep.decodeSkipped(setupSkippedSteps)) {
+                    showSetup(autoCloseOnCompletion: true)
                 }
             }
         }
@@ -94,7 +97,8 @@ struct TimeMachineStatusApp: App {
         )
     }
 
-    private func showSetup() {
+    private func showSetup(autoCloseOnCompletion: Bool) {
+        autoCloseSetupOnCompletion = autoCloseOnCompletion
         openWindow(id: "setup", value: true)
         NSApp.activate()
     }
