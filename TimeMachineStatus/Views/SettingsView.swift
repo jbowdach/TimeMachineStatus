@@ -158,7 +158,12 @@ struct SettingsView: View {
                 VStack(alignment: .leading) {
                     Toggle("settings_item_launchatlogin", isOn: Binding(
                         get: { launchItemProvider.launchAtLogin },
-                        set: { launchItemProvider.setLaunchAtLogin($0) }
+                        set: { enabled in
+                            launchItemProvider.setLaunchAtLogin(enabled)
+                            if !enabled, !launchItemProvider.launchAtLogin {
+                                skip(.login)
+                            }
+                        }
                     ))
                     .disabled(launchItemProvider.requiresApproval)
                     if launchItemProvider.requiresApproval {
@@ -203,8 +208,7 @@ struct SettingsView: View {
                         if enabled {
                             Task { await notifier.requestAuthorization() }
                         } else {
-                            let skipped = SetupStep.decodeSkipped(setupSkippedSteps).union([.notifications])
-                            setupSkippedSteps = SetupStep.encodeSkipped(skipped)
+                            skip(.notifications)
                         }
                     }
                 ))
@@ -236,6 +240,11 @@ struct SettingsView: View {
             launchItemProvider.refresh()
             Task { await notifier.refreshAuthorization() }
         }
+    }
+
+    private func skip(_ step: SetupStep) {
+        let skipped = SetupStep.decodeSkipped(setupSkippedSteps).union([step])
+        setupSkippedSteps = SetupStep.encodeSkipped(skipped)
     }
 
     private var appearandeTab: some View {

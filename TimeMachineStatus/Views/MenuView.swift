@@ -27,13 +27,15 @@ struct MenuView: View {
 
     var body: some View {
         VStack(spacing: 8) {
-            UserfacingErrorView(error: utility.error) {
-                utility.start(force: true)
-            }
-            if let preferences = utility.preferences, preferences.hasAutomaticBackupsOff {
-                UserfacingErrorView(error: .autoBackupOff(hasDisk: preferences.destinations?.isEmpty == false))
-            }
             VStack(spacing: 16) {
+                if let error = utility.error {
+                    UserfacingErrorView(error: error) {
+                        utility.start(force: true)
+                    }
+                }
+                if let preferences = utility.preferences, preferences.hasAutomaticBackupsOff {
+                    UserfacingErrorView(error: .autoBackupOff(hasDisk: preferences.destinations?.isEmpty == false))
+                }
                 destinationsSection
                 generalInfoSection
             }

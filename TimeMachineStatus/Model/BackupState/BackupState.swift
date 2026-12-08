@@ -11,13 +11,16 @@
 
 import Foundation
 import Logging
-import ShellOut
 
 enum BackupState {
     static let log = Logger(label: "\(Bundle.identifier).BackupState")
 
-    static func getState() throws -> _State {
-        let result = try shellOut(to: Constants.Commands.status)
+    static func getState(from output: Data) throws -> _State {
+        // tmutil prints a heading before the property list.
+        let result = String(decoding: output, as: UTF8.self)
+            .split(separator: "\n", maxSplits: 1, omittingEmptySubsequences: false)
+            .dropFirst()
+            .first.map(String.init) ?? ""
 
         log.trace("Raw State: \"\(result)\"")
 

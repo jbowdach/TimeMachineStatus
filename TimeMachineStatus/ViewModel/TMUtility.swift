@@ -88,6 +88,8 @@ class TMUtilityImpl: TMUtility {
     private(set) var didReadPreferences = false
 
     private var lastRead: Date?
+    private var isPolling = false
+    private var needsImmediatePoll = false
     private var isReadingPreferences = false
     private var needsPreferencesRead = false
 
@@ -118,6 +120,10 @@ class TMUtilityImpl: TMUtility {
 
     func start(force: Bool = false) {
         if force { needsPreferencesRead = true }
+        guard !isPolling else {
+            if force { needsImmediatePoll = true }
+            return
+        }
         schedulePoll(after: force ? 0 : isIdle ? 15 : 2)
     }
 
@@ -125,15 +131,20 @@ class TMUtilityImpl: TMUtility {
         timer?.invalidate()
         timer = Timer.scheduledTimer(withTimeInterval: interval, repeats: false) { [weak self] _ in
             Task { @MainActor in
-                self?.poll()
+                await self?.poll()
             }
         }
     }
 
-    private func poll() {
+    private func poll() async {
+        guard !isPolling else { return }
+        isPolling = true
         let wasRunning = status.running
-        updateStatus()
-        start()
+        await updateStatus()
+        isPolling = false
+        let pollImmediately = needsImmediatePoll
+        needsImmediatePoll = false
+        start(force: pollImmediately)
 
         needsPreferencesRead = shouldReadPreferences(
             lastRead: lastRead,
@@ -156,9 +167,10 @@ class TMUtilityImpl: TMUtility {
         }
     }
 
-    private func updateStatus() {
+    private func updateStatus() async {
         do {
-            status = try BackupState.getState()
+            let output = try await Self.readCommand(Constants.Commands.tmutilExecutable, arguments: ["status"])
+            status = try BackupState.getState(from: output)
             statusError = nil
             log.trace("Got state: \(status.statusString)")
         } catch {
@@ -171,13 +183,14 @@ class TMUtilityImpl: TMUtility {
         defer { didReadPreferences = true }
         do {
             preferences = try await Preferences.read {
-                try await Task.detached {
-                    try Self.exportPreferences()
-                }.value
+                try await Self.readCommand(
+                    Constants.Commands.defaultsExecutable,
+                    arguments: Constants.Commands.exportPreferences
+                )
             } directRead: {
                 try Data(contentsOf: Constants.URLs.timeMachinePreferencesPlist)
             } logFailure: { source, error in
-                // ShellOut errors can contain the plist, including private paths and volume names.
+                // Keep preference contents out of diagnostics.
                 log.error("Error reading preferences via \(source) (code \((error as NSError).code))")
             }
             lastUpdated = .now
@@ -187,17 +200,6 @@ class TMUtilityImpl: TMUtility {
             canReadPreferences = false
             preferencesError = .preferencesReadFailure(error)
         }
-    }
-
-    nonisolated private static func exportPreferences() throws -> Data {
-        let process = Process()
-        let timeout = DispatchWorkItem {
-            if process.isRunning { process.terminate() }
-        }
-        DispatchQueue.global().asyncAfter(deadline: .now() + 5, execute: timeout)
-        defer { timeout.cancel() }
-        // Replace the shell so the timeout signals defaults itself.
-        return try Data(shellOut(to: "exec " + Constants.Commands.exportPreferences, process: process).utf8)
     }
 
     func startBackup(id: UUID? = nil) {
@@ -236,5 +238,47 @@ class TMUtilityImpl: TMUtility {
         } catch {
             log.error("Error launching time machine: \(error)")
         }
+    }
+}
+
+extension TMUtilityImpl {
+    enum CommandError: Error {
+        case timedOut
+        case failed(status: Int32)
+    }
+
+    nonisolated static func readCommand(_ executable: URL, arguments: [String]) async throws -> Data {
+        try await Task.detached(priority: .utility) {
+            let process = Process()
+            let output = Pipe()
+            process.executableURL = executable
+            process.arguments = arguments
+            process.standardOutput = output
+            process.standardError = FileHandle.nullDevice
+            try process.run()
+
+            let timeout = DispatchWorkItem {
+                // Run the executable directly so stopping it also closes its output pipe.
+                if process.isRunning { kill(process.processIdentifier, SIGKILL) }
+            }
+            DispatchQueue.global().asyncAfter(deadline: .now() + 5, execute: timeout)
+            defer { timeout.cancel() }
+            let data: Data
+            do {
+                data = try output.fileHandleForReading.readToEnd() ?? Data()
+            } catch {
+                if process.isRunning { kill(process.processIdentifier, SIGKILL) }
+                process.waitUntilExit()
+                throw error
+            }
+            process.waitUntilExit()
+            if process.terminationReason == .uncaughtSignal, process.terminationStatus == SIGKILL {
+                throw CommandError.timedOut
+            }
+            guard process.terminationStatus == 0 else {
+                throw CommandError.failed(status: process.terminationStatus)
+            }
+            return data
+        }.value
     }
 }
