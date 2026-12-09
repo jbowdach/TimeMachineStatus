@@ -28,8 +28,8 @@ extension BackupState {
             } else {
                 throw BackupStateError.failedToParseUUID(uuid: destinationIDString)
             }
-            let attemptOptionsString = try container.decode(String.self, forKey: .attemptOptions)
-            self.attemptOptions = Int(attemptOptionsString) ?? 0
+            let attemptOptionsString = try? container.decodeIfPresent(String.self, forKey: .attemptOptions)
+            self.attemptOptions = Int(attemptOptionsString ?? "") ?? 0
             try super.init(from: decoder)
         }
 

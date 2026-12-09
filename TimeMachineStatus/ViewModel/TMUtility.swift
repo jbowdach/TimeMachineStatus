@@ -16,6 +16,8 @@ import ShellOut
 @MainActor
 protocol TMUtility {
     var status: BackupState._State { get set }
+    /// The raw fields of the latest `tmutil status` reading, or nil when it could not be read.
+    var statusSample: TMStatusSample? { get }
     var preferences: Preferences? { get set }
     var lastUpdated: Date? { get set }
     var canReadPreferences: Bool { get }
@@ -41,6 +43,7 @@ extension TMUtility {
 @Observable
 class TMUtilityMock: TMUtility {
     var status: BackupState._State = BackupState.None()
+    var statusSample: TMStatusSample?
     var preferences: Preferences?
     var lastUpdated: Date?
     var error: UserfacingError?
@@ -54,12 +57,14 @@ class TMUtilityMock: TMUtility {
 
     init(
         status: BackupState._State = BackupState.None(),
+        statusSample: TMStatusSample? = nil,
         preferences: Preferences? = nil,
         lastUpdated: Date? = nil,
         error: UserfacingError? = nil,
         canReadPreferences: Bool = true
     ) {
         self.status = status
+        self.statusSample = statusSample
         self.preferences = preferences
         self.lastUpdated = lastUpdated
         self.error = error
@@ -79,6 +84,7 @@ class TMUtilityMock: TMUtility {
 @Observable
 class TMUtilityImpl: TMUtility {
     var status: BackupState._State = BackupState.None()
+    @ObservationIgnored private(set) var statusSample: TMStatusSample?
     var preferences: Preferences?
     var lastUpdated: Date?
     var error: UserfacingError? { preferencesError ?? statusError }
@@ -168,8 +174,19 @@ class TMUtilityImpl: TMUtility {
     }
 
     private func updateStatus() async {
+        let output: Data
         do {
-            let output = try await Self.readCommand(Constants.Commands.tmutilExecutable, arguments: ["status"])
+            output = try await Self.readCommand(Constants.Commands.tmutilExecutable, arguments: ["status"])
+        } catch {
+            statusSample = nil
+            log.error("Error updating status: \(error)")
+            statusError = .debugError(error: error)
+            return
+        }
+
+        // The alerts read the raw sample, so they keep working when the state classes can't decode it.
+        statusSample = TMStatusSample.parse(output)
+        do {
             status = try BackupState.getState(from: output)
             statusError = nil
             log.trace("Got state: \(status.statusString)")

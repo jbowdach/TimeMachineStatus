@@ -27,9 +27,9 @@ extension BackupState {
 
         required init(from decoder: Decoder) throws {
             let container = try decoder.container(keyedBy: CodingKeys.self)
-            let fractionOfProgressBarString = try container.decode(String.self, forKey: .fractionOfProgressBar)
-            self.fractionOfProgressBar = Double(fractionOfProgressBarString) ?? 0
-            self.progress = try container.decode(Progress.self, forKey: .progress)
+            let fractionOfProgressBarString = try container.decodeIfPresent(String.self, forKey: .fractionOfProgressBar)
+            self.fractionOfProgressBar = Double(fractionOfProgressBarString ?? "") ?? 0
+            self.progress = try container.decodeIfPresent(Progress.self, forKey: .progress) ?? .empty
             try super.init(from: decoder)
         }
 
@@ -107,6 +107,8 @@ extension BackupState.Copying {
             self.totalBytes = totalBytes
             self.totalFiles = totalFiles
         }
+
+        static let empty = Self(percent: nil, timeRemaining: nil, bytes: nil, files: nil, totalBytes: nil, totalFiles: nil)
 
         let percent: Double?
         let timeRemaining: String?

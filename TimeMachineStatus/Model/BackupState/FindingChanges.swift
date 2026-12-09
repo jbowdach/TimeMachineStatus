@@ -22,12 +22,13 @@ extension BackupState {
 
         required init(from decoder: Decoder) throws {
             let container = try decoder.container(keyedBy: CodingKeys.self)
-            let itemsFoundString = try container.decode(String.self, forKey: .itemsFound)
-            self.itemsFound = Int(itemsFoundString) ?? 0
-            let fractionDoneString = try container.decode(String.self, forKey: .fractionDone)
-            self.fractionDone = Double(fractionDoneString) ?? 0
-            let fractionOfProgressBarString = try container.decode(String.self, forKey: .fractionOfProgressBar)
-            self.fractionOfProgressBar = Double(fractionOfProgressBarString) ?? 0
+            // Time Machine leaves these out while it scans without counting, so they are optional.
+            let itemsFoundString = try container.decodeIfPresent(String.self, forKey: .itemsFound)
+            self.itemsFound = Int(itemsFoundString ?? "") ?? 0
+            let fractionDoneString = try container.decodeIfPresent(String.self, forKey: .fractionDone)
+            self.fractionDone = Double(fractionDoneString ?? "") ?? 0
+            let fractionOfProgressBarString = try container.decodeIfPresent(String.self, forKey: .fractionOfProgressBar)
+            self.fractionOfProgressBar = Double(fractionOfProgressBarString ?? "") ?? 0
             try super.init(from: decoder)
         }
 
