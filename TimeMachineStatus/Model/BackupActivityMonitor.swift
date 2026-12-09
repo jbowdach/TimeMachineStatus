@@ -49,7 +49,7 @@ struct BackupActivityMonitor {
     }
 
     enum PhaseClass: Equatable {
-        /// `Starting` or `FindingBackupVol`: Time Machine is still looking for the disk.
+        /// `Starting`, `FindingBackupVol` or `MountingBackupVol`: Time Machine is still looking for the disk.
         case reach
         /// `MountingDiskImage`: the disk was reached.
         case mounting
@@ -59,7 +59,7 @@ struct BackupActivityMonitor {
 
         init(phase: String?) {
             switch phase {
-            case "Starting", "FindingBackupVol": self = .reach
+            case "Starting", "FindingBackupVol", "MountingBackupVol": self = .reach
             case "MountingDiskImage": self = .mounting
             case "PreparingSourceVolumes": self = .work(.preparing)
             case "FindingChanges": self = .work(.findingChanges)
@@ -82,9 +82,12 @@ struct BackupActivityMonitor {
         }
 
         /// The phase shows that Time Machine reached the backup disk.
+        /// `PreparingSourceVolumes` can come before the disk search, and `Stopping` also
+        /// shows when Time Machine gives up, so neither proves the disk was reached.
         var isReachEvidence: Bool {
             switch self {
-            case .mounting, .work, .thinning: true
+            case .mounting, .thinning: true
+            case .work(let kind): kind != .preparing && kind != .stopping
             case .reach, .unknown: false
             }
         }

@@ -128,8 +128,7 @@ struct BackupAlertTests {
         _ = ledger.due([stalled], now: now)
         ledger.recordSent(stalled, now: now)
         _ = ledger.due([], now: now + 8 * BackupAlert.day)
-        let empty = try JSONEncoder().encode(BackupAlertLedger())
-        #expect(try JSONEncoder().encode(ledger) == empty)
+        #expect(ledger == BackupAlertLedger())
     }
 
     @Test func notificationIdentifiersAreUnique() {

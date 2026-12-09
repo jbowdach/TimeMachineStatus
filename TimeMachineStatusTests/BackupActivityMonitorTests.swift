@@ -243,6 +243,25 @@ struct BackupActivityMonitorTests {
         #expect(harness.run(idle, for: minute).unreachable.isEmpty)
     }
 
+    @Test func sessionsThatGiveUpWhileStoppingMeanUnreachable() throws {
+        var harness = Harness(preferences: try withBackups())
+        harness.observe(phase("Starting"))
+        harness.run(phase("FindingBackupVol"), for: minute)
+        harness.run(phase("Stopping"), for: minute)
+        harness.run(idle, for: minute)
+        harness.run(idle, for: 58 * minute)
+        harness.run(phase("Starting"), for: minute)
+        harness.run(phase("MountingBackupVol"), for: minute)
+        harness.run(phase("Stopping"), for: minute)
+        #expect(harness.run(idle, for: minute).unreachable.keys.contains(Fixtures.disk1))
+    }
+
+    @Test func preparingBeforeTheDiskSearchIsNotProofOfReach() throws {
+        var harness = Harness(preferences: try withBackups())
+        harness.observe(phase("PreparingSourceVolumes"))
+        #expect(harness.run(phase("FindingBackupVol"), for: 16 * minute).unreachable.keys.contains(Fixtures.disk1))
+    }
+
     @Test func reachOnlySessionsCloserThanAnHourDontCount() throws {
         var harness = Harness(preferences: try withBackups())
         for _ in 0..<3 {
