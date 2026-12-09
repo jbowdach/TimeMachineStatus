@@ -48,8 +48,6 @@ Click the small app icon at the bottom right for these commands.
 | Check for updates... | Checks the update feed configured for the installed app, when available. |
 | Browse Time Machine Backups | Opens Apple's Time Machine browser. |
 | Time Machine Settings | Opens Time Machine in macOS System Settings. |
-| Send Feedback... | **Submit New Feedback...** opens the project's issue form. **Browse Open Tickets...** opens its issue list. |
-| Support the Developer... | Opens the author's **GitHub Sponsors...** or **Buy Me a Coffee...** page. |
 | Quit | Closes TimeMachineStatus. The shortcut is Command-Q. |
 
 ### Settings

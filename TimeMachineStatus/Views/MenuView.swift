@@ -232,24 +232,6 @@ struct MenuView: View {
                 NSWorkspace.shared.open(Constants.URLs.timeMachineSystemSettings)
             }
             Divider()
-            Menu("button_feedback") {
-                Button("button_bug_report_feature_request") {
-                    NSWorkspace.shared.open(Constants.URLs.bugReport)
-                }
-                Divider()
-                Button("button_view_issues") {
-                    NSWorkspace.shared.open(Constants.URLs.issues)
-                }
-            }
-            Menu("button_support_project") {
-                Button("button_github_sponsor") {
-                    NSWorkspace.shared.open(Constants.URLs.githubSponsor)
-                }
-                Button("button_buymeacoffee") {
-                    NSWorkspace.shared.open(Constants.URLs.buymeacoffee)
-                }
-            }
-            Divider()
             Button {
                 NSApp.terminate(nil)
             } label: {

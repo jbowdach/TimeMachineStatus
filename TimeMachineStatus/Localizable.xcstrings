@@ -178,50 +178,6 @@
         }
       }
     },
-    "button_bug_report_feature_request" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Neues Feedback senden..."
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Submit New Feedback..."
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Invia un nuovo feedback..."
-          }
-        }
-      }
-    },
-    "button_buymeacoffee" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Buy Me a Coffee..."
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Buy Me a Coffee..."
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Offrimi un caffè..."
-          }
-        }
-      }
-    },
     "button_cancel_backup" : {
       "localizations" : {
         "de" : {
@@ -263,50 +219,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Vicino"
-          }
-        }
-      }
-    },
-    "button_feedback" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Feedback senden..."
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Send Feedback..."
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Invia un feedback..."
-          }
-        }
-      }
-    },
-    "button_github_sponsor" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "GitHub Sponsors..."
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "GitHub Sponsors..."
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Gli sponsor di GitHub..."
           }
         }
       }
@@ -449,28 +361,6 @@
         }
       }
     },
-    "button_support_project" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Unterstütze den Entwickler..."
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Support the Developer..."
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Supporta lo sviluppatore..."
-          }
-        }
-      }
-    },
     "button_time_machine_system_settings" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -513,28 +403,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Attiva"
-          }
-        }
-      }
-    },
-    "button_view_issues" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Offene Tickets durchsuchen..."
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Browse Open Tickets..."
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Sfoglia i ticket aperti..."
           }
         }
       }
