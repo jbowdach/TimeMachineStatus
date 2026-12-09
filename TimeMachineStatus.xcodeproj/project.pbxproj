@@ -70,6 +70,37 @@
 		D70701AD2BFC0CC700E2A01E /* NotificationProvider.swift in Sources */ = {isa = PBXBuildFile; fileRef = D70701AC2BFC0CC700E2A01E /* NotificationProvider.swift */; };
 		E7A100010000000000000002 /* StatusSample.swift in Sources */ = {isa = PBXBuildFile; fileRef = E7A100010000000000000001 /* StatusSample.swift */; };
 		E7A100010000000000000004 /* BackupActivityMonitor.swift in Sources */ = {isa = PBXBuildFile; fileRef = E7A100010000000000000003 /* BackupActivityMonitor.swift */; };
+		E7A100020000000000000011 /* Fixtures.swift in Sources */ = {isa = PBXBuildFile; fileRef = E7A100020000000000000010 /* Fixtures.swift */; };
+		E7A100020000000000000013 /* StatusSampleTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = E7A100020000000000000012 /* StatusSampleTests.swift */; };
+		E7A100020000000000000015 /* BackupActivityMonitorTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = E7A100020000000000000014 /* BackupActivityMonitorTests.swift */; };
+		E7A100020000000000000017 /* BackupAlertTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = E7A100020000000000000016 /* BackupAlertTests.swift */; };
+		E7A100020000000000000019 /* LocalizationTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = E7A100020000000000000018 /* LocalizationTests.swift */; };
+		E7A100020000000000000040 /* BackupAlert.swift in Sources */ = {isa = PBXBuildFile; fileRef = D70701AA2BFC0CC700E2A01E /* BackupAlert.swift */; };
+		E7A100020000000000000041 /* BackupActivityMonitor.swift in Sources */ = {isa = PBXBuildFile; fileRef = E7A100010000000000000003 /* BackupActivityMonitor.swift */; };
+		E7A100020000000000000042 /* StatusSample.swift in Sources */ = {isa = PBXBuildFile; fileRef = E7A100010000000000000001 /* StatusSample.swift */; };
+		E7A100020000000000000043 /* Preferences.swift in Sources */ = {isa = PBXBuildFile; fileRef = 28A0026B2AFC0CC700E2A01E /* Preferences.swift */; };
+		E7A100020000000000000044 /* KeyedDecodingContainer+.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2888D17B2C99B3E80081FBBB /* KeyedDecodingContainer+.swift */; };
+		E7A100020000000000000045 /* Bundle+.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2818227D2AFE36780067E564 /* Bundle+.swift */; };
+		E7A100020000000000000046 /* FormatStyle+.swift in Sources */ = {isa = PBXBuildFile; fileRef = 281822522AFCF97C0067E564 /* FormatStyle+.swift */; };
+		E7A100020000000000000047 /* BackupStateError.swift in Sources */ = {isa = PBXBuildFile; fileRef = 28A002572AFC042200E2A01E /* BackupStateError.swift */; };
+		E7A100020000000000000048 /* BackupState.swift in Sources */ = {isa = PBXBuildFile; fileRef = 28A002542AFC03E300E2A01E /* BackupState.swift */; };
+		E7A100020000000000000049 /* Idle.swift in Sources */ = {isa = PBXBuildFile; fileRef = 28A0025B2AFC04B300E2A01E /* Idle.swift */; };
+		E7A10002000000000000004A /* Unknown.swift in Sources */ = {isa = PBXBuildFile; fileRef = 28F7A65D2CBE5323000158D5 /* Unknown.swift */; };
+		E7A10002000000000000004B /* FindingBackupVolume.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2818225C2AFD3FB80067E564 /* FindingBackupVolume.swift */; };
+		E7A10002000000000000004C /* Starting.swift in Sources */ = {isa = PBXBuildFile; fileRef = 28A0026F2AFC342100E2A01E /* Starting.swift */; };
+		E7A10002000000000000004D /* Mounting.swift in Sources */ = {isa = PBXBuildFile; fileRef = 28A0025D2AFC04D300E2A01E /* Mounting.swift */; };
+		E7A10002000000000000004E /* Preparing.swift in Sources */ = {isa = PBXBuildFile; fileRef = 28A0025F2AFC050200E2A01E /* Preparing.swift */; };
+		E7A10002000000000000004F /* FindingChanges.swift in Sources */ = {isa = PBXBuildFile; fileRef = 28A002612AFC052B00E2A01E /* FindingChanges.swift */; };
+		E7A100020000000000000050 /* Copying.swift in Sources */ = {isa = PBXBuildFile; fileRef = 28A002652AFC056600E2A01E /* Copying.swift */; };
+		E7A100020000000000000051 /* Finishing.swift in Sources */ = {isa = PBXBuildFile; fileRef = 28A0026D2AFC312000E2A01E /* Finishing.swift */; };
+		E7A100020000000000000052 /* Stopping.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2818225E2AFD3FF20067E564 /* Stopping.swift */; };
+		E7A100020000000000000053 /* Thinning.swift in Sources */ = {isa = PBXBuildFile; fileRef = 28A002632AFC055000E2A01E /* Thinning.swift */; };
+		E7A100020000000000000054 /* _State.swift in Sources */ = {isa = PBXBuildFile; fileRef = 281822692AFD8E670067E564 /* _State.swift */; };
+		E7A100020000000000000055 /* _BaseState.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2818226B2AFD8E9F0067E564 /* _BaseState.swift */; };
+		E7A100020000000000000056 /* _InProgressState.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2818226D2AFD8EC30067E564 /* _InProgressState.swift */; };
+		E7A10002000000000000000D /* Fixtures in Resources */ = {isa = PBXBuildFile; fileRef = E7A100020000000000000004 /* Fixtures */; };
+		E7A10002000000000000000E /* Localizable.xcstrings in Resources */ = {isa = PBXBuildFile; fileRef = 288F12FA2B011A9300678FAD /* Localizable.xcstrings */; };
+		E7A10002000000000000000C /* Logging in Frameworks */ = {isa = PBXBuildFile; productRef = E7A10002000000000000000B /* Logging */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXCopyFilesBuildPhase section */
@@ -150,6 +181,13 @@
 		D70701AC2BFC0CC700E2A01E /* NotificationProvider.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NotificationProvider.swift; sourceTree = "<group>"; };
 		E7A100010000000000000001 /* StatusSample.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StatusSample.swift; sourceTree = "<group>"; };
 		E7A100010000000000000003 /* BackupActivityMonitor.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BackupActivityMonitor.swift; sourceTree = "<group>"; };
+		E7A100020000000000000002 /* TimeMachineStatusTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = TimeMachineStatusTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+		E7A100020000000000000004 /* Fixtures */ = {isa = PBXFileReference; lastKnownFileType = folder; path = Fixtures; sourceTree = "<group>"; };
+		E7A100020000000000000010 /* Fixtures.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Fixtures.swift; sourceTree = "<group>"; };
+		E7A100020000000000000012 /* StatusSampleTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StatusSampleTests.swift; sourceTree = "<group>"; };
+		E7A100020000000000000014 /* BackupActivityMonitorTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BackupActivityMonitorTests.swift; sourceTree = "<group>"; };
+		E7A100020000000000000016 /* BackupAlertTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BackupAlertTests.swift; sourceTree = "<group>"; };
+		E7A100020000000000000018 /* LocalizationTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LocalizationTests.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -170,6 +208,14 @@
 				28A0024A2AFBC91500E2A01E /* ShellOut in Frameworks */,
 				28263FA32B023FFE00F74655 /* ServiceManagement.framework in Frameworks */,
 				281822652AFD438B0067E564 /* LoggingOSLog in Frameworks */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		E7A100020000000000000006 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				E7A10002000000000000000C /* Logging in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -241,6 +287,7 @@
 				2818226F2AFDB0920067E564 /* README.md */,
 				28A002192AFBBFC300E2A01E /* TimeMachineStatus */,
 				28263F8F2B023D4E00F74655 /* TimeMachineStatusHelper */,
+				E7A100020000000000000003 /* TimeMachineStatusTests */,
 				28A002182AFBBFC300E2A01E /* Products */,
 				28263FA12B023FFE00F74655 /* Frameworks */,
 			);
@@ -251,6 +298,7 @@
 			children = (
 				28710D302CAFE3CE00033855 /* TimeMachineStatus.app */,
 				28710D312CAFE3CE00033855 /* TimeMachineStatusHelper.app */,
+				E7A100020000000000000002 /* TimeMachineStatusTests.xctest */,
 			);
 			name = Products;
 			sourceTree = "<group>";
@@ -365,6 +413,19 @@
 			path = Shared;
 			sourceTree = "<group>";
 		};
+		E7A100020000000000000003 /* TimeMachineStatusTests */ = {
+			isa = PBXGroup;
+			children = (
+				E7A100020000000000000004 /* Fixtures */,
+				E7A100020000000000000010 /* Fixtures.swift */,
+				E7A100020000000000000012 /* StatusSampleTests.swift */,
+				E7A100020000000000000014 /* BackupActivityMonitorTests.swift */,
+				E7A100020000000000000016 /* BackupAlertTests.swift */,
+				E7A100020000000000000018 /* LocalizationTests.swift */,
+			);
+			path = TimeMachineStatusTests;
+			sourceTree = "<group>";
+		};
 /* End PBXGroup section */
 
 /* Begin PBXNativeTarget section */
@@ -411,6 +472,26 @@
 			productReference = 28710D302CAFE3CE00033855 /* TimeMachineStatus.app */;
 			productType = "com.apple.product-type.application";
 		};
+		E7A100020000000000000001 /* TimeMachineStatusTests */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = E7A100020000000000000008 /* Build configuration list for PBXNativeTarget "TimeMachineStatusTests" */;
+			buildPhases = (
+				E7A100020000000000000005 /* Sources */,
+				E7A100020000000000000006 /* Frameworks */,
+				E7A100020000000000000007 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			name = TimeMachineStatusTests;
+			packageProductDependencies = (
+				E7A10002000000000000000B /* Logging */,
+			);
+			productName = TimeMachineStatusTests;
+			productReference = E7A100020000000000000002 /* TimeMachineStatusTests.xctest */;
+			productType = "com.apple.product-type.bundle.unit-test";
+		};
 /* End PBXNativeTarget section */
 
 /* Begin PBXProject section */
@@ -427,6 +508,9 @@
 					};
 					28A002162AFBBFC300E2A01E = {
 						CreatedOnToolsVersion = 15.0;
+					};
+					E7A100020000000000000001 = {
+						CreatedOnToolsVersion = 27.2;
 					};
 				};
 			};
@@ -454,6 +538,7 @@
 			targets = (
 				28A002162AFBBFC300E2A01E /* TimeMachineStatus */,
 				28263F8D2B023D4E00F74655 /* TimeMachineStatusHelper */,
+				E7A100020000000000000001 /* TimeMachineStatusTests */,
 			);
 		};
 /* End PBXProject section */
@@ -473,6 +558,15 @@
 				28A002222AFBBFC400E2A01E /* Preview Assets.xcassets in Resources */,
 				28A0021F2AFBBFC400E2A01E /* Assets.xcassets in Resources */,
 				288F12FB2B011A9300678FAD /* Localizable.xcstrings in Resources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		E7A100020000000000000007 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				E7A10002000000000000000D /* Fixtures in Resources */,
+				E7A10002000000000000000E /* Localizable.xcstrings in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -565,6 +659,41 @@
 				281C819E2CBC887D00CDFED6 /* HiddenViewModifier+.swift in Sources */,
 				28A002552AFC03E300E2A01E /* BackupState.swift in Sources */,
 				281822592AFCFAE50067E564 /* AppDelegate.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		E7A100020000000000000005 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				E7A100020000000000000011 /* Fixtures.swift in Sources */,
+				E7A100020000000000000013 /* StatusSampleTests.swift in Sources */,
+				E7A100020000000000000015 /* BackupActivityMonitorTests.swift in Sources */,
+				E7A100020000000000000017 /* BackupAlertTests.swift in Sources */,
+				E7A100020000000000000019 /* LocalizationTests.swift in Sources */,
+				E7A100020000000000000040 /* BackupAlert.swift in Sources */,
+				E7A100020000000000000041 /* BackupActivityMonitor.swift in Sources */,
+				E7A100020000000000000042 /* StatusSample.swift in Sources */,
+				E7A100020000000000000043 /* Preferences.swift in Sources */,
+				E7A100020000000000000044 /* KeyedDecodingContainer+.swift in Sources */,
+				E7A100020000000000000045 /* Bundle+.swift in Sources */,
+				E7A100020000000000000046 /* FormatStyle+.swift in Sources */,
+				E7A100020000000000000047 /* BackupStateError.swift in Sources */,
+				E7A100020000000000000048 /* BackupState.swift in Sources */,
+				E7A100020000000000000049 /* Idle.swift in Sources */,
+				E7A10002000000000000004A /* Unknown.swift in Sources */,
+				E7A10002000000000000004B /* FindingBackupVolume.swift in Sources */,
+				E7A10002000000000000004C /* Starting.swift in Sources */,
+				E7A10002000000000000004D /* Mounting.swift in Sources */,
+				E7A10002000000000000004E /* Preparing.swift in Sources */,
+				E7A10002000000000000004F /* FindingChanges.swift in Sources */,
+				E7A100020000000000000050 /* Copying.swift in Sources */,
+				E7A100020000000000000051 /* Finishing.swift in Sources */,
+				E7A100020000000000000052 /* Stopping.swift in Sources */,
+				E7A100020000000000000053 /* Thinning.swift in Sources */,
+				E7A100020000000000000054 /* _State.swift in Sources */,
+				E7A100020000000000000055 /* _BaseState.swift in Sources */,
+				E7A100020000000000000056 /* _InProgressState.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -825,6 +954,36 @@
 			};
 			name = Release;
 		};
+		E7A100020000000000000009 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_STYLE = Automatic;
+				DEAD_CODE_STRIPPING = YES;
+				DEVELOPMENT_TEAM = "";
+				GENERATE_INFOPLIST_FILE = YES;
+				MACOSX_DEPLOYMENT_TARGET = 15.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.lukaspistrol.TimeMachineStatusTests;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SWIFT_EMIT_LOC_STRINGS = NO;
+				SWIFT_VERSION = 5.0;
+			};
+			name = Debug;
+		};
+		E7A10002000000000000000A /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_STYLE = Automatic;
+				DEAD_CODE_STRIPPING = YES;
+				DEVELOPMENT_TEAM = "";
+				GENERATE_INFOPLIST_FILE = YES;
+				MACOSX_DEPLOYMENT_TARGET = 15.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.lukaspistrol.TimeMachineStatusTests;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SWIFT_EMIT_LOC_STRINGS = NO;
+				SWIFT_VERSION = 5.0;
+			};
+			name = Release;
+		};
 /* End XCBuildConfiguration section */
 
 /* Begin XCConfigurationList section */
@@ -851,6 +1010,15 @@
 			buildConfigurations = (
 				28A0023D2AFBBFC400E2A01E /* Debug */,
 				28A0023E2AFBBFC400E2A01E /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		E7A100020000000000000008 /* Build configuration list for PBXNativeTarget "TimeMachineStatusTests" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				E7A100020000000000000009 /* Debug */,
+				E7A10002000000000000000A /* Release */,
 			);
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;
@@ -925,6 +1093,11 @@
 			isa = XCSwiftPackageProductDependency;
 			package = 28F2D4432B02F2F300B75998 /* XCRemoteSwiftPackageReference "Sparkle" */;
 			productName = Sparkle;
+		};
+		E7A10002000000000000000B /* Logging */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = 281822602AFD40920067E564 /* XCRemoteSwiftPackageReference "swift-log" */;
+			productName = Logging;
 		};
 /* End XCSwiftPackageProductDependency section */
 	};

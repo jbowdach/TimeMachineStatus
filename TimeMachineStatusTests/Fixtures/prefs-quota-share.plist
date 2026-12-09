@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>AutoBackup</key>
+	<true/>
+	<key>AutoBackupInterval</key>
+	<integer>3600</integer>
+	<key>Destinations</key>
+	<array>
+		<dict>
+			<key>AttemptDates</key>
+			<array>
+				<date>2026-10-08T11:00:00Z</date>
+				<date>2026-12-07T12:00:00Z</date>
+			</array>
+			<key>BytesAvailable</key>
+			<integer>488875739689</integer>
+			<key>BytesUsed</key>
+			<integer>1317501792256</integer>
+			<key>DestinationID</key>
+			<string>11111111-1111-1111-1111-111111111111</string>
+			<key>FilesystemTypeName</key>
+			<string>apfs</string>
+			<key>LastKnownVolumeName</key>
+			<string>Backup Disk</string>
+			<key>NetworkURL</key>
+			<string>smb://nas.example.invalid/TimeMachine</string>
+			<key>RESULT</key>
+			<integer>70</integer>
+			<key>SnapshotDates</key>
+			<array>
+				<date>2026-10-08T12:00:00Z</date>
+			</array>
+		</dict>
+	</array>
+	<key>LastDestinationID</key>
+	<string>11111111-1111-1111-1111-111111111111</string>
+	<key>PreferencesVersion</key>
+	<integer>4</integer>
+</dict>
+</plist>

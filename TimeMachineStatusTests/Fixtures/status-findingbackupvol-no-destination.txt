@@ -1,0 +1,7 @@
+Backup session status:
+{
+    BackupPhase = FindingBackupVol;
+    ClientID = "com.apple.backupd";
+    Percent = "-1";
+    Running = 1;
+}
