@@ -34,6 +34,9 @@ enum BackupAlert: Hashable {
     case overdue(lastBackup: Date?)
     case cannotCheck
     case diskNearlyFull(destinationID: UUID, name: String?)
+    case backupStalled(destinationID: UUID?, name: String?, quietFor: TimeInterval)
+    case diskUnreachable(destinationID: UUID?, name: String?, since: Date)
+    case wontFit(destinationID: UUID, name: String?, needed: Int64, available: Int64)
 
     enum ID: Hashable, Codable {
         case backupFailed(UUID)
@@ -41,6 +44,9 @@ enum BackupAlert: Hashable {
         case overdue
         case cannotCheck
         case diskNearlyFull(UUID)
+        case backupStalled
+        case diskUnreachable(UUID?)
+        case wontFit(UUID)
 
         var notificationIdentifier: String {
             switch self {
@@ -49,6 +55,9 @@ enum BackupAlert: Hashable {
             case .overdue: "backup_overdue"
             case .cannotCheck: "backup_cannot_check"
             case .diskNearlyFull(let id): "backup_disk_nearly_full_\(id.uuidString)"
+            case .backupStalled: "backup_stalled"
+            case .diskUnreachable(let id): "backup_disk_unreachable_\(id?.uuidString ?? "unknown")"
+            case .wontFit(let id): "backup_wont_fit_\(id.uuidString)"
             }
         }
     }
@@ -60,13 +69,16 @@ enum BackupAlert: Hashable {
         case .overdue: .overdue
         case .cannotCheck: .cannotCheck
         case .diskNearlyFull(let id, _): .diskNearlyFull(id)
+        case .backupStalled: .backupStalled
+        case .diskUnreachable(let id, _, _): .diskUnreachable(id)
+        case .wontFit(let id, _, _, _): .wontFit(id)
         }
     }
 
     var hold: TimeInterval {
         switch self {
         case .autoBackupOff, .overdue, .cannotCheck: 10 * 60
-        case .backupFailed, .diskNearlyFull: 0
+        case .backupFailed, .diskNearlyFull, .backupStalled, .diskUnreachable, .wontFit: 0
         }
     }
 
@@ -74,6 +86,16 @@ enum BackupAlert: Hashable {
         switch self {
         case .diskNearlyFull: 7 * Self.day
         case .autoBackupOff, .overdue, .cannotCheck, .backupFailed: Self.day
+        case .backupStalled, .diskUnreachable, .wontFit: Self.day
+        }
+    }
+
+    /// These alerts come and go with each backup attempt, so their repeat interval
+    /// also applies after they resolve: hourly retries alert at most once a day.
+    var cooldownSurvivesResolution: Bool {
+        switch self {
+        case .backupStalled, .diskUnreachable, .wontFit: true
+        case .backupFailed, .autoBackupOff, .overdue, .cannotCheck, .diskNearlyFull: false
         }
     }
 
@@ -90,6 +112,7 @@ enum BackupAlert: Hashable {
         runningDestinationID: UUID?,
         isRunning: Bool,
         overdueAfter: TimeInterval,
+        activity: BackupActivityFindings = .none,
         now: Date
     ) -> Set<Self> {
         guard isReadable, let lastUpdated, now.timeIntervalSince(lastUpdated) <= 60 * 60 else {
@@ -120,6 +143,31 @@ enum BackupAlert: Hashable {
                 alerts.insert(.diskNearlyFull(destinationID: id, name: name))
             }
         }
+
+        alerts.formUnion(activityAlerts(activity, preferences: preferences))
+        return alerts
+    }
+
+    private static func activityAlerts(_ activity: BackupActivityFindings, preferences: Preferences?) -> Set<Self> {
+        func name(_ id: UUID?) -> String? {
+            guard let id else { return nil }
+            return preferences?.destinations?.first { $0.destinationID == id }?.lastKnownVolumeName
+        }
+
+        var alerts: Set<Self> = []
+        if let stall = activity.stall {
+            alerts.insert(.backupStalled(
+                destinationID: stall.destinationID,
+                name: name(stall.destinationID),
+                quietFor: stall.quietFor
+            ))
+        }
+        for (id, since) in activity.unreachable {
+            alerts.insert(.diskUnreachable(destinationID: id, name: name(id), since: since))
+        }
+        for (id, record) in activity.wontFit {
+            alerts.insert(.wontFit(destinationID: id, name: name(id), needed: record.needed, available: record.available))
+        }
         return alerts
     }
 
@@ -130,6 +178,95 @@ enum BackupAlert: Hashable {
             ?? destination.bytesUsed.map { Double($0) + free }
         guard let capacity, capacity > 0 else { return false }
         return free < max(capacity * minimumFreeFraction, minimumFreeBytes)
+    }
+}
+
+extension BackupAlert {
+    /// The notification title and body, or nil when the alert can't be described
+    /// with the current settings.
+    // swiftlint:disable:next cyclomatic_complexity function_body_length
+    func notificationText(
+        preferences: Preferences?,
+        now: Date,
+        bundle: Bundle = .main,
+        locale: Locale = .autoupdatingCurrent
+    ) -> (title: String, body: String)? {
+        func disk(_ name: String?) -> String {
+            name ?? String(localized: "notification_unnamed_disk", bundle: bundle)
+        }
+        func bytes(_ count: Int64) -> String {
+            count.formatted(.byteCount(style: .file).locale(locale))
+        }
+
+        switch self {
+        case .backupFailed(_, let name, _):
+            let disk = disk(name)
+            return (
+                String(localized: "notification_backup_failed_title", bundle: bundle),
+                String(localized: "notification_backup_failed_body_\(disk)", bundle: bundle)
+            )
+        case .autoBackupOff:
+            return (
+                String(localized: "notification_auto_backup_off_title", bundle: bundle),
+                String(localized: "notification_auto_backup_off_body", bundle: bundle)
+            )
+        case .overdue(let lastBackup):
+            let title = String(localized: "notification_overdue_title", bundle: bundle)
+            if let lastBackup {
+                let relative = lastBackup.formatted(.relativeDate)
+                return (title, String(localized: "notification_overdue_body_\(relative)", bundle: bundle))
+            }
+            return (title, String(localized: "notification_never_backed_up_body", bundle: bundle))
+        case .cannotCheck:
+            return (
+                String(localized: "notification_cannot_check_title", bundle: bundle),
+                String(localized: "notification_cannot_check_body", bundle: bundle)
+            )
+        case .diskNearlyFull(let id, let name):
+            guard let available = preferences?.destinations?.first(where: { $0.destinationID == id })?.bytesAvailable
+            else { return nil }
+
+            let disk = disk(name)
+            let free = Int64(available).formatted(.byteCount(style: .file))
+            return (
+                String(localized: "notification_disk_nearly_full_title", bundle: bundle),
+                String(localized: "notification_disk_nearly_full_body_\(disk)_\(free)", bundle: bundle)
+            )
+        case .backupStalled(_, let name, let quietFor):
+            let disk = disk(name)
+            let duration = Self.formatDuration(quietFor, locale: locale)
+            return (
+                String(localized: "notification_backup_stalled_title", bundle: bundle),
+                String(localized: "notification_backup_stalled_body_\(disk)_\(duration)", bundle: bundle)
+            )
+        case .diskUnreachable(_, let name, let since):
+            let disk = disk(name)
+            let duration = Self.formatDuration(max(0, now.timeIntervalSince(since)), locale: locale)
+            return (
+                String(localized: "notification_disk_unreachable_title", bundle: bundle),
+                String(localized: "notification_disk_unreachable_body_\(disk)_\(duration)", bundle: bundle)
+            )
+        case .wontFit(_, let name, let needed, let available):
+            let disk = disk(name)
+            let neededText = bytes(needed)
+            let availableText = bytes(available)
+            return (
+                String(localized: "notification_wont_fit_title", bundle: bundle),
+                String(localized: "notification_wont_fit_body_\(neededText)_\(disk)_\(availableText)", bundle: bundle)
+            )
+        }
+    }
+
+    /// A rounded duration such as "3 hours" or "45 minutes".
+    static func formatDuration(_ interval: TimeInterval, locale: Locale) -> String {
+        let formatter = DateComponentsFormatter()
+        var calendar = Calendar.current
+        calendar.locale = locale
+        formatter.calendar = calendar
+        formatter.unitsStyle = .full
+        formatter.allowedUnits = [.hour, .minute]
+        formatter.maximumUnitCount = 1
+        return formatter.string(from: max(interval, 0)) ?? ""
     }
 }
 
@@ -146,9 +283,13 @@ struct BackupAlertLedger: Codable, Equatable {
 
     private var observations: [BackupAlert.ID: Observation] = [:]
     private var failures: [UUID: Failure] = [:]
+    /// Last send per alert whose repeat interval outlives its resolution.
+    private var cooldowns: [BackupAlert.ID: Date] = [:]
+
+    private static let cooldownRetention: TimeInterval = 7 * BackupAlert.day
 
     private enum CodingKeys: String, CodingKey {
-        case observations, failures, failedAttempts
+        case observations, failures, failedAttempts, cooldowns
     }
 
     init() {}
@@ -166,12 +307,14 @@ struct BackupAlertLedger: Codable, Equatable {
                 }
             }
         }
+        cooldowns = try container.decodeIfPresent([BackupAlert.ID: Date].self, forKey: .cooldowns) ?? [:]
     }
 
     func encode(to encoder: any Encoder) throws {
         var container = encoder.container(keyedBy: CodingKeys.self)
         try container.encode(observations, forKey: .observations)
         try container.encode(failures, forKey: .failures)
+        try container.encode(cooldowns, forKey: .cooldowns)
     }
 
     mutating func due(
@@ -197,6 +340,7 @@ struct BackupAlertLedger: Codable, Equatable {
         for id in resolved {
             observations.removeValue(forKey: id)
         }
+        cooldowns = cooldowns.filter { now.timeIntervalSince($0.value) < Self.cooldownRetention }
 
         var send: Set<BackupAlert> = []
         for alert in current {
@@ -210,7 +354,9 @@ struct BackupAlertLedger: Codable, Equatable {
                     send.insert(alert)
                 }
             } else if now.timeIntervalSince(observation.firstSeen) >= alert.hold,
-                      observation.lastSent.map({ now.timeIntervalSince($0) >= alert.repeatInterval }) ?? true {
+                      observation.lastSent.map({ now.timeIntervalSince($0) >= alert.repeatInterval }) ?? true,
+                      !alert.cooldownSurvivesResolution
+                        || cooldowns[alert.id].map({ now.timeIntervalSince($0) >= alert.repeatInterval }) ?? true {
                 send.insert(alert)
             }
         }
@@ -224,6 +370,9 @@ struct BackupAlertLedger: Codable, Equatable {
             }
         } else {
             observations[alert.id]?.lastSent = now
+            if alert.cooldownSurvivesResolution {
+                cooldowns[alert.id] = now
+            }
         }
     }
 }

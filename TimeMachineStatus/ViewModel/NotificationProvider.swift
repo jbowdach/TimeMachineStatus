@@ -60,6 +60,7 @@ class NotificationProviderImpl: NSObject, NotificationProvider, UNUserNotificati
     @ObservationIgnored private var isChecking = false
     @ObservationIgnored private var isRequestingAuthorization = false
     @ObservationIgnored private lazy var ledger = loadLedger()
+    @ObservationIgnored private var monitor = BackupActivityMonitor()
 
     func requestAuthorization() async {
         guard isEnabled, !isRequestingAuthorization else { return }
@@ -107,6 +108,12 @@ class NotificationProviderImpl: NSObject, NotificationProvider, UNUserNotificati
         let preferences = utility.preferences
         let running = utility.status.running
         let runningID = utility.status.activeDestinationID
+        let activity = monitor.observe(
+            sample: utility.statusSample,
+            preferences: preferences,
+            preferencesReadAt: utility.lastUpdated,
+            now: now
+        )
         let alerts = BackupAlert.evaluate(
             preferences: preferences,
             isReadable: utility.canReadPreferences,
@@ -114,6 +121,7 @@ class NotificationProviderImpl: NSObject, NotificationProvider, UNUserNotificati
             runningDestinationID: runningID,
             isRunning: running,
             overdueAfter: Double(overdueDays) * BackupAlert.day,
+            activity: activity,
             now: now
         )
         let suppressed = suppressedAlerts(preferences: preferences, running: running, runningID: runningID)
@@ -158,36 +166,11 @@ class NotificationProviderImpl: NSObject, NotificationProvider, UNUserNotificati
     }
 
     private func deliver(_ alert: BackupAlert, preferences: Preferences?) async {
+        guard let text = alert.notificationText(preferences: preferences, now: .now) else { return }
         let content = UNMutableNotificationContent()
         content.sound = .default
-        switch alert {
-        case .backupFailed(_, let name, _):
-            let disk = name ?? String(localized: "notification_unnamed_disk")
-            content.title = String(localized: "notification_backup_failed_title")
-            content.body = String(localized: "notification_backup_failed_body_\(disk)")
-        case .autoBackupOff:
-            content.title = String(localized: "notification_auto_backup_off_title")
-            content.body = String(localized: "notification_auto_backup_off_body")
-        case .overdue(let lastBackup):
-            content.title = String(localized: "notification_overdue_title")
-            if let lastBackup {
-                let relative = lastBackup.formatted(.relativeDate)
-                content.body = String(localized: "notification_overdue_body_\(relative)")
-            } else {
-                content.body = String(localized: "notification_never_backed_up_body")
-            }
-        case .cannotCheck:
-            content.title = String(localized: "notification_cannot_check_title")
-            content.body = String(localized: "notification_cannot_check_body")
-        case .diskNearlyFull(let id, let name):
-            guard let bytes = preferences?.destinations?.first(where: { $0.destinationID == id })?.bytesAvailable
-            else { return }
-
-            let disk = name ?? String(localized: "notification_unnamed_disk")
-            let free = bytes.formatted(.byteCount(style: .file))
-            content.title = String(localized: "notification_disk_nearly_full_title")
-            content.body = String(localized: "notification_disk_nearly_full_body_\(disk)_\(free)")
-        }
+        content.title = text.title
+        content.body = text.body
 
         let request = UNNotificationRequest(identifier: alert.id.notificationIdentifier, content: content, trigger: nil)
         do {
