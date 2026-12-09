@@ -64,7 +64,7 @@ Click the small app icon at the bottom right for these commands.
 
 ## Backup alerts
 
-Turn on alerts in TimeMachineStatus and allow them in macOS. The app needs to be running to check for these five conditions.
+Turn on alerts in TimeMachineStatus and allow them in macOS. The app needs to be running to check for these eight conditions.
 
 | Notification | When it appears and when it repeats | What to do |
 | --- | --- | --- |
@@ -73,6 +73,9 @@ Turn on alerts in TimeMachineStatus and allow them in macOS. The app needs to be
 | No recent backup | The latest recorded backup across all disks is older than the wait you chose, or Time Machine has no completed backup on record. The condition must be seen for 10 minutes. It reminds you every 24 hours. This alert is held back while a backup is running or when automatic backups are explicitly off. | Check Time Machine settings. Connect or select a backup disk and start a backup if needed. |
 | Can't check your backups | The app sees unreadable settings, or its last successful read is over an hour old. It alerts after 10 minutes of seeing the problem, then every 24 hours if it continues. | Click the alert to open the app's settings. If you see **Grant Access**, select the settings file as described above. |
 | Backup disk almost full | Time Machine reports less free space than the larger of 5% of capacity or 10 GB. It can notify on the first check that sees this and then every 7 days per disk while space remains low. | Open Time Machine settings and check the disk. If Time Machine runs out of room, consider using a larger backup disk. |
+| Backup seems stuck | A running backup makes no progress for a long time: about 1 hour while copying, 90 minutes to 3 hours while finding changes, longer for a first backup. Time while the Mac sleeps doesn't count. It reminds you at most once a day. | Stop the backup from the TimeMachineStatus menu and start it again. If it keeps getting stuck, check the disk in Time Machine settings. |
+| Can't reach backup disk | Time Machine keeps looking for the disk for 15 minutes, or several backup attempts over an hour end before reaching it. It stays until Time Machine reaches the disk again. It reminds you at most once a day. | Make sure the disk is turned on and connected to your Mac or network. |
+| Backup won't fit | While copying, the backup needs more space than the disk has free, and the disk has few backups to remove or the backup is larger than half the disk. It reminds you at most once a day per disk. | Free up space on the disk, raise its space limit, or exclude large folders from the backup in Time Machine settings. |
 
 During a backup, the app holds back failure and low-space alerts for the disk in use. If it can't tell which disk is in use, it holds those alerts for all disks. A reminder comes on a check after its waiting time has elapsed, so it may arrive later if the Mac is asleep or the app is closed.
 
@@ -106,7 +109,7 @@ Use **Grant Access** in setup, in **Settings** > **General**, or on the backup p
 
 ### Finding Changes takes hours
 
-**Finding Changes** is Time Machine comparing files with the last backup. The app shows the count it gets from Time Machine. It has no alert for how long this phase lasts. Keep the backup disk connected and check Time Machine in System Settings for a problem. Preparation can take longer after an interrupted backup, a system update, or several days without a backup. [Apple's guidance on the preparing stage](https://support.apple.com/en-mide/guide/mac-help/mh26836/27/mac/27)
+**Finding Changes** is Time Machine comparing files with the last backup. The app shows the count it gets from Time Machine. If this phase makes no progress for 90 minutes (3 hours when Time Machine reports no counts), the app shows **Backup seems stuck**. Keep the backup disk connected and check Time Machine in System Settings for a problem. Preparation can take longer after an interrupted backup, a system update, or several days without a backup. [Apple's guidance on the preparing stage](https://support.apple.com/en-mide/guide/mac-help/mh26836/27/mac/27)
 
 ### The backup disk is full
 
